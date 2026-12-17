@@ -7,6 +7,7 @@ import 'package:things_clone/data/database/app_database.dart';
 import 'package:things_clone/data/services/backup_service.dart';
 import 'package:things_clone/data/services/notification_service.dart';
 import 'package:things_clone/providers/actions_provider.dart';
+import 'package:things_clone/ui/widgets/smart_notes_view.dart';
 
 void main() {
   group('RecurrenceRule', () {
@@ -164,6 +165,50 @@ void main() {
 
       final restoredTags = await db.getTagIdsForTodo(todoId);
       expect(restoredTags, [tagId]);
+    });
+
+    test('cross-section drag helpers update isEvening and headingId cleanly',
+        () async {
+      final projectId = await actions.createProject(title: '开发');
+      final h1 = await actions.createHeading(projectId, '后端');
+      final h2 = await actions.createHeading(projectId, '前端');
+      final todoId = await actions.createTodo(
+        title: '接口联调',
+        projectId: projectId,
+        headingId: h1,
+        scheduleType: ScheduleType.scheduled,
+        startDate: ThingsDateUtils.today(),
+      );
+
+      // Drag from Today daytime -> This Evening
+      await actions.moveTodoWithinToday(
+        todoId,
+        isEvening: true,
+        newSortOrder: 512.0,
+      );
+      var updated = await db.getTodoById(todoId);
+      expect(updated?.isEvening, isTrue);
+      expect(updated?.sortOrder, 512.0);
+
+      // Drag from Heading 1 -> Heading 2
+      await actions.moveTodoWithinProject(
+        todoId,
+        headingId: h2,
+        newSortOrder: 256.0,
+      );
+      updated = await db.getTodoById(todoId);
+      expect(updated?.headingId, h2);
+      expect(updated?.sortOrder, 256.0);
+    });
+  });
+
+  group('SmartNotesView syntax detection', () {
+    test('detects URLs, phones, emails, and lightweight markdown', () {
+      expect(SmartNotesView.hasRichSyntax('看下 https://flutter.dev'), isTrue);
+      expect(SmartNotesView.hasRichSyntax('联系 13812345678'), isTrue);
+      expect(SmartNotesView.hasRichSyntax('**重点** 和 `flutter test`'), isTrue);
+      expect(SmartNotesView.hasRichSyntax('- 第一条'), isTrue);
+      expect(SmartNotesView.hasRichSyntax('普通纯文本备注'), isFalse);
     });
   });
 }

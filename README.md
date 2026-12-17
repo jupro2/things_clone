@@ -1,43 +1,37 @@
-# Things (Local Android / Flutter)
+# Things Local (v1.0.0)
 
-基于 Flutter + Drift (SQLite) + Riverpod 复刻的纯本地 **Things 3** 风格待办管理应用。
+基于 **Flutter + Drift (SQLite) + Riverpod** 复刻的纯本地 **Things 3** 风格安卓待办应用。零云端依赖、全表 UUID 同步预留、高还原度 iOS 级动效与交互体验。
 
-## 已实现功能（中等难度完整版）
+## v1.0.0 核心特性
 
-- **完整 Things 3 GTD 层级**：`Area（领域）→ Project（项目）→ Heading（标题分组）→ To-Do（待办）→ Checklist（子清单）` + `Tag（标签）`
-- **全部 7 个核心视图**：
-  - 收件箱（Inbox）
-  - 今天（Today，含「今晚 This Evening」独立分区与截止日期提醒）
-  - 计划（Upcoming，未来 7 天按日展开 + 后续月份日程）
-  - 随时（Anytime）
-  - 某天（Someday，虚线复选框）
-  - 日志簿（Logbook，按完成月份归档）
-  - 废纸篓（Trash，支持恢复与清空）
-- **Things 3 标志性交互与视觉**：
-  - 点击任务卡片**原地浮起展开编辑**（标题、备注、子清单增删勾选、标签、何时、截止日期、重复、移动、删除）
-  - 项目进度**饼图圆环（Pie Chart）**
-  - 左滑/右滑快捷操作（何时 / 移动 / 删除）与长按拖拽排序
-  - **重复任务引擎**：支持「按计划定期（含指定星期）」与「完成后间隔」，勾选完成后自动生成下一次待办并保留子清单与标签
-  - **全局快速查找（Quick Find）**
-  - **本地提醒通知**（`flutter_local_notifications`）
-  - **本地 JSON 备份与恢复**（导出文件 / 复制剪贴板 / 导入恢复）
-  - **浅色 / 深色 / 跟随系统** 主题
-- **未来自建同步预留**：全表采用 UUID 主键、分数排序 `sortOrder`、`updatedAt` 与软删除 `deletedAt`。
+### GTD 结构与全部视图
+- 完整层级：`Area（领域）→ Project（项目）→ Heading（蓝字标题分组）→ To-Do（待办）→ Checklist（子清单）` + `Tag（标签）`
+- 全部 7 个核心智能列表：**收件箱（Inbox）**、**今天（Today，含「今晚 This Evening」独立分区）**、**计划（Upcoming，未来 7 天按日展开 + 后续月份）**、**随时（Anytime）**、**某天（Someday，虚线复选框）**、**日志簿（Logbook）**、**废纸篓（Trash）**
+- 标志性 `CustomPainter` **项目进度饼图圆环（Pie Chart）** 与平滑扫动动效
 
-## 运行与打包 Android APK
+### Things 3 灵魂交互与微动效
+- **卡片原地展开编辑**：点击任务原地浮起带柔焦景深卡片，键盘弹出自动平滑居中滚动
+- **Magic Plus Button（魔法加号）**：点按快速新建，按住拖到列表任意缝隙、今晚、未来某天或项目任意分组标题下，列表实时裂开插入槽并支持边缘自动滚动
+- **跨区拖拽排序**：支持 Today「白天 ↔ 今晚」跨区拖拽、Project 跨 Heading 分组拖拽
+- **下拉全局快速查找（Pull-Down Quick Find）**：任意列表顶部主动下拉触发触觉反馈并打开全局搜索
+- **勾选动画与防误触缓冲**：弹簧缩放 + 蓝底填充 + 白勾逐笔绘制 + 380ms 可反悔缓冲后平滑收起
+- **撤销条（Undo）与多选批量操作**：删除/完成支持 3.5 秒一键撤销；列表支持全选批量修改何时/移动/标签/删除
+
+### 效率与安卓本地能力
+- **离线自然语言时间与重复解析**：支持 `明天上午八点`、`周日`、`下周三下午3点半`、`今晚`、`三天后`、`月底`、`每天早上8点 吃维生素`、`每周五下午5点 写周报`、`完成后每3天 换床单` 等，自动设好日期、提醒时间与重复规则并清理标题
+- **重复任务引擎**：支持「按计划定期（含指定星期）」与「完成后间隔」，勾选后自动生成下一次待办并继承子清单与标签
+- **备注轻量 Markdown & 可点击链接**：支持 `**粗体**`、`*斜体*`、`` `代码` ``、`- 列表` 以及网址/邮箱/手机号点击跳转
+- **系统日历只读集成**：通过原生 Android `CalendarContract.Instances` 在「今天」与「计划」顶部淡雅展示本地日程
+- **主题持久化与跨午夜自动刷新**：浅色/深色/跟随系统自动记忆；切回前台或跨 0 点自动刷新当天列表
+- **本地 JSON 备份与恢复**：一键导出/复制/导入完整本地数据库，并预留 UUID + `sortOrder` + `updatedAt` + 软删除字段方便未来自建同步
+
+## 本地开发与打包
 
 ```powershell
-# 1. 进入项目目录
-cd D:\project\things_clone
+# 运行静态检查与 20 项自动化测试
+flutter analyze
+flutter test
 
-# 2. 获取依赖（如未将 flutter 加入 PATH，请使用 D:\weapon\flutter\flutter\bin\flutter.bat）
-D:\weapon\flutter\flutter\bin\flutter.bat pub get
-
-# 3. 运行单元测试与组件测试
-D:\weapon\flutter\flutter\bin\flutter.bat test
-
-# 4. 打包 Android APK（需先配置 Android SDK，见 flutter doctor）
-D:\weapon\flutter\flutter\bin\flutter.bat build apk --release
+# 编译瘦身版 arm64-v8a Release APK（约 21 MB）
+.\build_apk.ps1 --split-per-abi
 ```
-
-打包完成后的 APK 位于 `build\app\outputs\flutter-apk\app-release.apk`。

@@ -24,10 +24,11 @@ class _ThingsAppState extends ConsumerState<ThingsApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _scheduleMidnightRollover();
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await ref.read(themeModeProvider.notifier).loadSaved();
-      await ref.read(notificationServiceProvider).init();
-      await ref.read(seedServiceProvider).seedIfEmpty();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(seedServiceProvider).seedIfEmpty();
+      ref.read(themeModeProvider.notifier).loadSaved();
+      ref.read(showCalendarEventsProvider.notifier).loadSaved();
+      ref.read(notificationServiceProvider).init();
     });
   }
 
@@ -47,6 +48,7 @@ class _ThingsAppState extends ConsumerState<ThingsApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       ref.read(currentDayProvider.notifier).refreshIfChanged();
+      ref.read(calendarRefreshTickProvider.notifier).bump();
       _scheduleMidnightRollover();
     }
   }

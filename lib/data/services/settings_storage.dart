@@ -47,4 +47,30 @@ class SettingsStorage {
       // Safe no-op in headless test environments
     }
   }
+
+  static Future<bool> loadShowCalendarEvents() async {
+    try {
+      final file = await _settingsFile();
+      if (file == null || !await file.exists()) return true;
+      final map = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+      return map['showCalendarEvents'] as bool? ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  static Future<void> saveShowCalendarEvents(bool enabled) async {
+    try {
+      final file = await _settingsFile();
+      if (file == null) return;
+      Map<String, dynamic> map = {};
+      if (await file.exists()) {
+        try {
+          map = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+        } catch (_) {}
+      }
+      map['showCalendarEvents'] = enabled;
+      await file.writeAsString(jsonEncode(map));
+    } catch (_) {}
+  }
 }

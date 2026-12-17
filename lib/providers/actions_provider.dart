@@ -392,6 +392,36 @@ class TodoActionsController {
     );
   }
 
+  Future<void> moveTodoWithinToday(
+    String todoId, {
+    required bool isEvening,
+    required double newSortOrder,
+  }) async {
+    await db.updateTodoFields(
+      todoId,
+      TodosCompanion(
+        isEvening: Value(isEvening),
+        sortOrder: Value(newSortOrder),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  Future<void> moveTodoWithinProject(
+    String todoId, {
+    required String? headingId,
+    required double newSortOrder,
+  }) async {
+    await db.updateTodoFields(
+      todoId,
+      TodosCompanion(
+        headingId: Value(headingId),
+        sortOrder: Value(newSortOrder),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
   // ==================== Checklist Actions ====================
 
   Future<String> addChecklistItem(String todoId, String title) async {

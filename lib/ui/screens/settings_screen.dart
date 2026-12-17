@@ -293,9 +293,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SizedBox(height: 18),
 
-          _SectionTitle('标签与整理', palette),
+          _SectionTitle('日历与整理', palette),
           _SettingsCard(
             children: [
+              SwitchListTile(
+                secondary: const Icon(
+                  CupertinoIcons.calendar,
+                  color: ThingsColors.upcomingRed,
+                ),
+                title: const Text('显示系统日历日程'),
+                subtitle: const Text('在「今天」和「计划」顶部只读展示本地日程'),
+                value: ref.watch(showCalendarEventsProvider),
+                onChanged: (v) async {
+                  await ref
+                      .read(showCalendarEventsProvider.notifier)
+                      .setEnabled(v);
+                  if (v) {
+                    await ref.read(calendarServiceProvider).requestPermission();
+                    ref.read(calendarRefreshTickProvider.notifier).bump();
+                  }
+                },
+              ),
+              Divider(height: 0.7, color: palette.divider),
               ListTile(
                 leading: const Icon(
                   CupertinoIcons.tag,

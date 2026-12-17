@@ -14,6 +14,7 @@ import 'package:things_clone/providers/ui_state_providers.dart';
 import 'package:things_clone/ui/widgets/deadline_picker_sheet.dart';
 import 'package:things_clone/ui/widgets/move_picker_sheet.dart';
 import 'package:things_clone/ui/widgets/repeat_picker_sheet.dart';
+import 'package:things_clone/ui/widgets/smart_notes_view.dart';
 import 'package:things_clone/ui/widgets/tag_picker_sheet.dart';
 import 'package:things_clone/ui/widgets/things_icons.dart';
 import 'package:things_clone/ui/widgets/undo_snackbar.dart';
@@ -41,7 +42,9 @@ class _InlineTodoCardState extends ConsumerState<InlineTodoCard>
   late TextEditingController _notesController;
   final TextEditingController _newChecklistController = TextEditingController();
   final FocusNode _titleFocus = FocusNode();
+  final FocusNode _notesFocus = FocusNode();
   final FocusNode _checklistFocus = FocusNode();
+  bool _editingNotes = false;
   bool _showChecklistInput = false;
   Timer? _debounce;
   NaturalDateMatch? _titleDateSuggestion;
@@ -55,6 +58,14 @@ class _InlineTodoCardState extends ConsumerState<InlineTodoCard>
     super.initState();
     _titleController = TextEditingController(text: widget.item.todo.title);
     _notesController = TextEditingController(text: widget.item.todo.notes);
+    _editingNotes = widget.item.todo.notes.trim().isEmpty;
+    _notesFocus.addListener(() {
+      if (!_notesFocus.hasFocus && mounted) {
+        setState(() {
+          _editingNotes = _notesController.text.trim().isEmpty;
+        });
+      }
+    });
 
     _entryController = AnimationController(
       vsync: this,
@@ -102,6 +113,7 @@ class _InlineTodoCardState extends ConsumerState<InlineTodoCard>
     _notesController.dispose();
     _newChecklistController.dispose();
     _titleFocus.dispose();
+    _notesFocus.dispose();
     _checklistFocus.dispose();
     super.dispose();
   }
@@ -448,26 +460,45 @@ class _InlineTodoCardState extends ConsumerState<InlineTodoCard>
                 ),
               ),
 
-            // Row 2: Notes Field
+            // Row 2: Notes Field (clickable links & lightweight Markdown when unfocused)
             Padding(
               padding: const EdgeInsets.only(left: 34, right: 8, top: 2),
-              child: TextField(
-                controller: _notesController,
-                maxLines: null,
-                onChanged: (_) => _scheduleTextSave(),
-                style: TextStyle(
-                  fontSize: 14,
-                  color: palette.textSecondary,
-                  height: 1.45,
-                ),
-                decoration: InputDecoration(
-                  hintText: '备注',
-                  hintStyle: TextStyle(color: palette.textMuted, fontSize: 14),
-                  isCollapsed: true,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 4),
-                  border: InputBorder.none,
-                ),
-              ),
+              child: (!_editingNotes && _notesController.text.trim().isNotEmpty)
+                  ? SmartNotesView(
+                      text: _notesController.text,
+                      baseStyle: TextStyle(
+                        fontSize: 14,
+                        color: palette.textSecondary,
+                        height: 1.45,
+                      ),
+                      onTapToEdit: () {
+                        setState(() => _editingNotes = true);
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (mounted) _notesFocus.requestFocus();
+                        });
+                      },
+                    )
+                  : TextField(
+                      controller: _notesController,
+                      focusNode: _notesFocus,
+                      maxLines: null,
+                      onChanged: (_) => _scheduleTextSave(),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: palette.textSecondary,
+                        height: 1.45,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: '备注',
+                        hintStyle: TextStyle(
+                          color: palette.textMuted,
+                          fontSize: 14,
+                        ),
+                        isCollapsed: true,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                        border: InputBorder.none,
+                      ),
+                    ),
             ),
 
             // Row 3: Checklist Items

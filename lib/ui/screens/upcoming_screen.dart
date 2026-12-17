@@ -8,6 +8,8 @@ import 'package:things_clone/data/models/view_models.dart';
 import 'package:things_clone/providers/actions_provider.dart';
 import 'package:things_clone/providers/todo_providers.dart';
 import 'package:things_clone/providers/ui_state_providers.dart';
+import 'package:things_clone/ui/widgets/calendar_events_banner.dart';
+import 'package:things_clone/ui/widgets/drag_edge_scroller.dart';
 import 'package:things_clone/ui/widgets/magic_plus_button.dart';
 import 'package:things_clone/ui/widgets/pull_to_quick_find.dart';
 import 'package:things_clone/ui/widgets/quick_add_fab.dart';
@@ -15,11 +17,25 @@ import 'package:things_clone/ui/widgets/things_icons.dart';
 import 'package:things_clone/ui/widgets/todo_row.dart';
 
 /// Authentic Things 3 Upcoming (计划) agenda screen:
-/// Shows the next 7 days day-by-day (with day number + weekday header), followed by future months.
-class UpcomingScreen extends ConsumerWidget {
+/// Shows the next 7 days day-by-day (with system calendar events + Magic Plus drop slots),
+/// followed by future months.
+class UpcomingScreen extends ConsumerStatefulWidget {
   const UpcomingScreen({super.key});
 
-  Future<void> _addTodoForDate(WidgetRef ref, DateTime date) async {
+  @override
+  ConsumerState<UpcomingScreen> createState() => _UpcomingScreenState();
+}
+
+class _UpcomingScreenState extends ConsumerState<UpcomingScreen> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _addTodoForDate(DateTime date) async {
     final newId = await ref.read(todoActionsProvider).createTodo(
           scheduleType: ScheduleType.scheduled,
           startDate: date,
@@ -28,19 +44,17 @@ class UpcomingScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final palette = ThingsPalette.of(context);
     final upcoming = ref.watch(upcomingTodosProvider);
     final today = ref.watch(currentDayProvider);
 
-    // Next 7 days (tomorrow .. +7)
     final nextSevenDays = List.generate(
       7,
       (i) => today.add(Duration(days: i + 1)),
     );
     final cutoffDate = nextSevenDays.last;
 
-    // Group future tasks beyond next 7 days by month
     final futureByMonth = <String, List<TodoWithDetails>>{};
     for (final item in upcoming) {
       final d = ThingsDateUtils.dateOnly(item.todo.startDate!);
@@ -70,77 +84,80 @@ class UpcomingScreen extends ConsumerWidget {
         floatingActionButton: QuickAddFab(
           enableMagicDrag: true,
           tooltip: '点按新建明天待办 · 拖动可放到任意日期',
-          onPressed: () => _addTodoForDate(ref, ThingsDateUtils.tomorrow()),
+          onPressed: () => _addTodoForDate(ThingsDateUtils.tomorrow()),
         ),
-        body: PullToQuickFindWrapper(
-          child: ListView(
-            physics: PullToQuickFindWrapper.physics,
-            padding: const EdgeInsets.only(bottom: 100),
-          children: [
-            // Screen header
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 4, 18, 12),
-              child: Row(
-                children: [
-                  const ThingsSmartListIcon(
-                    type: SmartListType.upcoming,
-                    size: 28,
+        body: DragEdgeAutoScroller(
+          controller: _scrollController,
+          child: PullToQuickFindWrapper(
+            child: ListView(
+              controller: _scrollController,
+              physics: PullToQuickFindWrapper.physics,
+              padding: const EdgeInsets.only(bottom: 100),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 4, 18, 12),
+                  child: Row(
+                    children: [
+                      const ThingsSmartListIcon(
+                        type: SmartListType.upcoming,
+                        size: 28,
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        '计划',
+                        style: TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.5,
+                          color: palette.textPrimary,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 10),
-                  Text(
-                    '计划',
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
-                      color: palette.textPrimary,
-                    ),
+                ),
+
+                for (final day in nextSevenDays) ...[
+                  _UpcomingDayBlock(
+                    date: day,
+                    items: upcoming
+                        .where(
+                          (t) => ThingsDateUtils.isSameDay(t.todo.startDate, day),
+                        )
+                        .toList(),
+                    onQuickAdd: () => _addTodoForDate(day),
                   ),
                 ],
-              ),
-            ),
 
-            // Next 7 days chronological blocks (signature Things 3 look)
-            for (final day in nextSevenDays) ...[
-              _UpcomingDayBlock(
-                date: day,
-                items: upcoming
-                    .where((t) => ThingsDateUtils.isSameDay(t.todo.startDate, day))
-                    .toList(),
-                onQuickAdd: () => _addTodoForDate(ref, day),
-              ),
-            ],
-
-            // Later months
-            for (final entry in futureByMonth.entries) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 22, 18, 6),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      entry.key,
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: palette.textPrimary,
-                      ),
+                for (final entry in futureByMonth.entries) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 22, 18, 6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          entry.key,
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            color: palette.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Divider(height: 0.7, color: palette.divider),
+                      ],
                     ),
-                    const SizedBox(height: 6),
-                    Divider(height: 0.7, color: palette.divider),
-                  ],
-                ),
-              ),
-              for (final item in entry.value)
-                TodoRow(
-                  key: ValueKey(item.todo.id),
-                  item: item,
-                  showContextLabel: true,
-                  showScheduleBadge: true,
-                ),
-            ],
-          ],
-        ),
+                  ),
+                  for (final item in entry.value)
+                    TodoRow(
+                      key: ValueKey(item.todo.id),
+                      item: item,
+                      showContextLabel: true,
+                      showScheduleBadge: true,
+                    ),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -209,6 +226,7 @@ class _UpcomingDayBlock extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 18),
           child: Divider(height: 0.7, color: palette.divider),
         ),
+        CalendarDayEventsBox(day: date),
         if (items.isEmpty)
           MagicPlusDropSlot(
             isExpandedEmptyZone: true,

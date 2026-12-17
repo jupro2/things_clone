@@ -12,10 +12,12 @@ import 'package:things_clone/providers/actions_provider.dart';
 import 'package:things_clone/providers/todo_providers.dart';
 import 'package:things_clone/providers/ui_state_providers.dart';
 import 'package:things_clone/ui/widgets/deadline_picker_sheet.dart';
+import 'package:things_clone/ui/widgets/drag_edge_scroller.dart';
 import 'package:things_clone/ui/widgets/magic_plus_button.dart';
 import 'package:things_clone/ui/widgets/multi_select_bar.dart';
 import 'package:things_clone/ui/widgets/pull_to_quick_find.dart';
 import 'package:things_clone/ui/widgets/quick_add_fab.dart';
+import 'package:things_clone/ui/widgets/smart_notes_view.dart';
 import 'package:things_clone/ui/widgets/tag_filter_bar.dart';
 import 'package:things_clone/ui/widgets/things_icons.dart';
 import 'package:things_clone/ui/widgets/todo_row.dart';
@@ -35,15 +37,32 @@ class ProjectScreen extends ConsumerStatefulWidget {
 class _ProjectScreenState extends ConsumerState<ProjectScreen> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
+  final FocusNode _notesFocus = FocusNode();
+  final ScrollController _scrollController = ScrollController();
   bool _initializedText = false;
+  bool _editingNotes = false;
   bool _showLogged = false;
   Timer? _debounce;
+
+  @override
+  void initState() {
+    super.initState();
+    _notesFocus.addListener(() {
+      if (!_notesFocus.hasFocus && mounted) {
+        setState(() {
+          _editingNotes = _notesController.text.trim().isEmpty;
+        });
+      }
+    });
+  }
 
   @override
   void dispose() {
     _debounce?.cancel();
     _titleController.dispose();
     _notesController.dispose();
+    _notesFocus.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -51,6 +70,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     if (!_initializedText) {
       _titleController.text = project.title;
       _notesController.text = project.notes;
+      _editingNotes = project.notes.trim().isEmpty;
       _initializedText = true;
     }
   }
@@ -339,10 +359,13 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
               ),
         bottomNavigationBar:
             multiSelect.active ? const MultiSelectActionBar() : null,
-        body: PullToQuickFindWrapper(
-          child: ListView(
-            physics: PullToQuickFindWrapper.physics,
-            padding: const EdgeInsets.only(bottom: 100),
+        body: DragEdgeAutoScroller(
+          controller: _scrollController,
+          child: PullToQuickFindWrapper(
+            child: ListView(
+              controller: _scrollController,
+              physics: PullToQuickFindWrapper.physics,
+              padding: const EdgeInsets.only(bottom: 100),
           children: [
             // Project Header: Large Pie Ring + Editable Title
             Padding(
@@ -377,25 +400,41 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
               ),
             ),
 
-            // Project Notes
+            // Project Notes (clickable links & lightweight Markdown when unfocused)
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 2, 18, 8),
-              child: TextField(
-                controller: _notesController,
-                maxLines: null,
-                onChanged: (_) => _scheduleSave(project),
-                style: TextStyle(
-                  fontSize: 14.5,
-                  color: palette.textSecondary,
-                  height: 1.45,
-                ),
-                decoration: InputDecoration(
-                  isCollapsed: true,
-                  border: InputBorder.none,
-                  hintText: '添加项目备注...',
-                  hintStyle: TextStyle(color: palette.textMuted),
-                ),
-              ),
+              child: (!_editingNotes && _notesController.text.trim().isNotEmpty)
+                  ? SmartNotesView(
+                      text: _notesController.text,
+                      baseStyle: TextStyle(
+                        fontSize: 14.5,
+                        color: palette.textSecondary,
+                        height: 1.45,
+                      ),
+                      onTapToEdit: () {
+                        setState(() => _editingNotes = true);
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (mounted) _notesFocus.requestFocus();
+                        });
+                      },
+                    )
+                  : TextField(
+                      controller: _notesController,
+                      focusNode: _notesFocus,
+                      maxLines: null,
+                      onChanged: (_) => _scheduleSave(project),
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        color: palette.textSecondary,
+                        height: 1.45,
+                      ),
+                      decoration: InputDecoration(
+                        isCollapsed: true,
+                        border: InputBorder.none,
+                        hintText: '备注',
+                        hintStyle: TextStyle(color: palette.textMuted),
+                      ),
+                    ),
             ),
 
             // Project Meta row (Area badge, Deadline, Someday)
@@ -440,11 +479,12 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
             ),
             const SizedBox(height: 6),
 
-            // Ungrouped todos with Magic Plus drop slots
-            MagicPlusDropSlot(
+            // Ungrouped todos with cross-heading drag & Magic Plus drop slots
+            UnifiedDropSlot(
               isExpandedEmptyZone: ungroupedTodos.isEmpty && headings.isEmpty,
-              label: '松手在项目顶部新建待办',
-              onDrop: () => _createTodoInProject(
+              magicLabel: '松手在项目顶部新建待办',
+              todoMoveLabel: '松手移到未分组顶部',
+              onMagicDrop: () => _createTodoInProject(
                 customSortOrder: ungroupedTodos.isNotEmpty
                     ? SortOrderUtils.between(
                         null,
@@ -452,16 +492,35 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                       )
                     : null,
               ),
+              onTodoDrop: (todoId) {
+                final order = ungroupedTodos.isNotEmpty
+                    ? SortOrderUtils.between(
+                        null,
+                        ungroupedTodos.first.todo.sortOrder,
+                      )
+                    : SortOrderUtils.step;
+                ref.read(todoActionsProvider).moveTodoWithinProject(
+                      todoId,
+                      headingId: null,
+                      newSortOrder: order,
+                    );
+              },
             ),
             for (int i = 0; i < ungroupedTodos.length; i++) ...[
-              TodoRow(
-                key: ValueKey(ungroupedTodos[i].todo.id),
+              DraggableTodoCard(
+                key: ValueKey('drag_proj_${ungroupedTodos[i].todo.id}'),
                 item: ungroupedTodos[i],
-                showContextLabel: false,
-                showScheduleBadge: true,
+                child: TodoRow(
+                  key: ValueKey(ungroupedTodos[i].todo.id),
+                  item: ungroupedTodos[i],
+                  showContextLabel: false,
+                  showScheduleBadge: true,
+                ),
               ),
-              MagicPlusDropSlot(
-                onDrop: () => _createTodoInProject(
+              UnifiedDropSlot(
+                magicLabel: '松手插入到此处',
+                todoMoveLabel: '松手移到此处',
+                onMagicDrop: () => _createTodoInProject(
                   customSortOrder: SortOrderUtils.between(
                     ungroupedTodos[i].todo.sortOrder,
                     i + 1 < ungroupedTodos.length
@@ -469,10 +528,24 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                         : null,
                   ),
                 ),
+                onTodoDrop: (todoId) {
+                  if (todoId == ungroupedTodos[i].todo.id) return;
+                  final order = SortOrderUtils.between(
+                    ungroupedTodos[i].todo.sortOrder,
+                    i + 1 < ungroupedTodos.length
+                        ? ungroupedTodos[i + 1].todo.sortOrder
+                        : null,
+                  );
+                  ref.read(todoActionsProvider).moveTodoWithinProject(
+                        todoId,
+                        headingId: null,
+                        newSortOrder: order,
+                      );
+                },
               ),
             ],
 
-            // Headings + their todos with per-heading Magic Plus drop slots
+            // Headings + their todos with per-heading cross-drag & Magic Plus drop slots
             for (final heading in headings) ...[
               _HeadingHeader(
                 heading: heading,
@@ -486,10 +559,11 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                     .where((t) => t.todo.headingId == heading.id)
                     .toList();
                 return <Widget>[
-                  MagicPlusDropSlot(
+                  UnifiedDropSlot(
                     isExpandedEmptyZone: hTodos.isEmpty,
-                    label: '松手添加到「${heading.title}」',
-                    onDrop: () => _createTodoInProject(
+                    magicLabel: '松手添加到「${heading.title}」',
+                    todoMoveLabel: '松手移入「${heading.title}」',
+                    onMagicDrop: () => _createTodoInProject(
                       headingId: heading.id,
                       customSortOrder: hTodos.isNotEmpty
                           ? SortOrderUtils.between(
@@ -498,17 +572,35 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                             )
                           : null,
                     ),
+                    onTodoDrop: (todoId) {
+                      final order = hTodos.isNotEmpty
+                          ? SortOrderUtils.between(
+                              null,
+                              hTodos.first.todo.sortOrder,
+                            )
+                          : SortOrderUtils.step;
+                      ref.read(todoActionsProvider).moveTodoWithinProject(
+                            todoId,
+                            headingId: heading.id,
+                            newSortOrder: order,
+                          );
+                    },
                   ),
                   for (int i = 0; i < hTodos.length; i++) ...[
-                    TodoRow(
-                      key: ValueKey(hTodos[i].todo.id),
+                    DraggableTodoCard(
+                      key: ValueKey('drag_h_${hTodos[i].todo.id}'),
                       item: hTodos[i],
-                      showContextLabel: false,
-                      showScheduleBadge: true,
+                      child: TodoRow(
+                        key: ValueKey(hTodos[i].todo.id),
+                        item: hTodos[i],
+                        showContextLabel: false,
+                        showScheduleBadge: true,
+                      ),
                     ),
-                    MagicPlusDropSlot(
-                      label: '松手插入「${heading.title}」',
-                      onDrop: () => _createTodoInProject(
+                    UnifiedDropSlot(
+                      magicLabel: '松手插入「${heading.title}」',
+                      todoMoveLabel: '松手移到「${heading.title}」此处',
+                      onMagicDrop: () => _createTodoInProject(
                         headingId: heading.id,
                         customSortOrder: SortOrderUtils.between(
                           hTodos[i].todo.sortOrder,
@@ -517,6 +609,20 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                               : null,
                         ),
                       ),
+                      onTodoDrop: (todoId) {
+                        if (todoId == hTodos[i].todo.id) return;
+                        final order = SortOrderUtils.between(
+                          hTodos[i].todo.sortOrder,
+                          i + 1 < hTodos.length
+                              ? hTodos[i + 1].todo.sortOrder
+                              : null,
+                        );
+                        ref.read(todoActionsProvider).moveTodoWithinProject(
+                              todoId,
+                              headingId: heading.id,
+                              newSortOrder: order,
+                            );
+                      },
                     ),
                   ],
                 ];
@@ -572,6 +678,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                   ),
             ],
           ],
+        ),
         ),
         ),
       ),

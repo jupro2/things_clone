@@ -139,3 +139,49 @@ final multiSelectProvider =
     NotifierProvider<MultiSelectNotifier, MultiSelectState>(
   MultiSelectNotifier.new,
 );
+
+/// Tracks the todo ID currently being dragged across sections (Today/Evening or Project Headings).
+class DraggingTodoNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void start(String todoId) => state = todoId;
+  void end() => state = null;
+}
+
+final draggingTodoIdProvider = NotifierProvider<DraggingTodoNotifier, String?>(
+  DraggingTodoNotifier.new,
+);
+
+/// Persisted preference: show read-only system calendar events in Today & Upcoming.
+class ShowCalendarEventsNotifier extends Notifier<bool> {
+  @override
+  bool build() => true;
+
+  Future<void> loadSaved() async {
+    state = await SettingsStorage.loadShowCalendarEvents();
+  }
+
+  Future<void> setEnabled(bool enabled) async {
+    state = enabled;
+    await SettingsStorage.saveShowCalendarEvents(enabled);
+  }
+}
+
+final showCalendarEventsProvider =
+    NotifierProvider<ShowCalendarEventsNotifier, bool>(
+  ShowCalendarEventsNotifier.new,
+);
+
+/// Bump counter to refresh device calendar events after permission grant or app resume.
+class CalendarRefreshTickNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bump() => state = state + 1;
+}
+
+final calendarRefreshTickProvider =
+    NotifierProvider<CalendarRefreshTickNotifier, int>(
+  CalendarRefreshTickNotifier.new,
+);
