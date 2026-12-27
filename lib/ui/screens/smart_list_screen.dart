@@ -15,6 +15,7 @@ import 'package:things_clone/ui/widgets/magic_plus_button.dart';
 import 'package:things_clone/ui/widgets/multi_select_bar.dart';
 import 'package:things_clone/ui/widgets/pull_to_quick_find.dart';
 import 'package:things_clone/ui/widgets/quick_add_fab.dart';
+import 'package:things_clone/ui/widgets/quick_entry_todo_modal.dart';
 import 'package:things_clone/ui/widgets/tag_filter_bar.dart';
 import 'package:things_clone/ui/widgets/things_icons.dart';
 import 'package:things_clone/ui/widgets/todo_row.dart';
@@ -53,6 +54,39 @@ class _SmartListScreenState extends ConsumerState<SmartListScreen> {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
+  }
+
+  Future<void> _openQuickEntryModal() async {
+    ref.read(expandedTodoIdProvider.notifier).collapse();
+    switch (widget.type) {
+      case SmartListType.inbox:
+        await showQuickEntryTodoModal(
+          context,
+          initialSchedule: ScheduleType.inbox,
+        );
+        break;
+      case SmartListType.today:
+        await showQuickEntryTodoModal(
+          context,
+          initialSchedule: ScheduleType.scheduled,
+          initialStartDate: ThingsDateUtils.today(),
+        );
+        break;
+      case SmartListType.anytime:
+        await showQuickEntryTodoModal(
+          context,
+          initialSchedule: ScheduleType.anytime,
+        );
+        break;
+      case SmartListType.someday:
+        await showQuickEntryTodoModal(
+          context,
+          initialSchedule: ScheduleType.someday,
+        );
+        break;
+      default:
+        break;
+    }
   }
 
   Future<void> _createTodoForList({
@@ -263,7 +297,7 @@ class _SmartListScreenState extends ConsumerState<SmartListScreen> {
           floatingActionButton: (canAdd && !multiSelect.active)
               ? QuickAddFab(
                   enableMagicDrag: true,
-                  onPressed: () => _createTodoForList(),
+                  onPressed: _openQuickEntryModal,
                 )
               : null,
           bottomNavigationBar:

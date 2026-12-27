@@ -16,6 +16,7 @@ import 'package:things_clone/ui/screens/upcoming_screen.dart';
 import 'package:things_clone/ui/widgets/create_list_sheet.dart';
 import 'package:things_clone/ui/widgets/pull_to_quick_find.dart';
 import 'package:things_clone/ui/widgets/quick_add_fab.dart';
+import 'package:things_clone/ui/widgets/quick_entry_todo_modal.dart';
 import 'package:things_clone/ui/widgets/things_icons.dart';
 
 /// Authentic Things 3 Home Screen (iOS-style grouped overview).
@@ -50,19 +51,11 @@ class HomeScreen extends ConsumerWidget {
   }
 
   Future<void> _quickAddToInbox(BuildContext context, WidgetRef ref) async {
-    final newId = await ref.read(todoActionsProvider).createTodo(
-          title: '',
-          scheduleType: ScheduleType.inbox,
-          insertAtTop: true,
-        );
-    ref.read(expandedTodoIdProvider.notifier).expand(newId);
-    if (context.mounted) {
-      Navigator.of(context).push(
-        CupertinoPageRoute(
-          builder: (_) => const SmartListScreen(type: SmartListType.inbox),
-        ),
-      );
-    }
+    ref.read(expandedTodoIdProvider.notifier).collapse();
+    await showQuickEntryTodoModal(
+      context,
+      initialSchedule: ScheduleType.inbox,
+    );
   }
 
   @override

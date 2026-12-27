@@ -17,6 +17,7 @@ import 'package:things_clone/ui/widgets/magic_plus_button.dart';
 import 'package:things_clone/ui/widgets/multi_select_bar.dart';
 import 'package:things_clone/ui/widgets/pull_to_quick_find.dart';
 import 'package:things_clone/ui/widgets/quick_add_fab.dart';
+import 'package:things_clone/ui/widgets/quick_entry_todo_modal.dart';
 import 'package:things_clone/ui/widgets/smart_notes_view.dart';
 import 'package:things_clone/ui/widgets/tag_filter_bar.dart';
 import 'package:things_clone/ui/widgets/things_icons.dart';
@@ -158,6 +159,17 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
           .read(todoActionsProvider)
           .renameHeading(heading.id, title.trim());
     }
+  }
+
+  Future<void> _openQuickEntryInProject({String? headingId}) async {
+    ref.read(expandedTodoIdProvider.notifier).collapse();
+    await showQuickEntryTodoModal(
+      context,
+      initialSchedule: ScheduleType.anytime,
+      initialProjectId: widget.projectId,
+      initialHeadingId: headingId,
+      insertAtTop: false,
+    );
   }
 
   Future<void> _createTodoInProject({
@@ -395,7 +407,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
             ? null
             : QuickAddFab(
                 enableMagicDrag: true,
-                onPressed: () => _createTodoInProject(),
+                onPressed: () => _openQuickEntryInProject(),
               ),
         bottomNavigationBar:
             multiSelect.active ? const MultiSelectActionBar() : null,
@@ -585,7 +597,8 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
             for (final heading in headings) ...[
               _HeadingHeader(
                 heading: heading,
-                onAddTodo: () => _createTodoInProject(headingId: heading.id),
+                onAddTodo: () =>
+                    _openQuickEntryInProject(headingId: heading.id),
                 onRename: () => _renameHeading(heading),
                 onDelete: () =>
                     ref.read(todoActionsProvider).deleteHeading(heading.id),

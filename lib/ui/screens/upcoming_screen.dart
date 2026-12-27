@@ -13,6 +13,7 @@ import 'package:things_clone/ui/widgets/drag_edge_scroller.dart';
 import 'package:things_clone/ui/widgets/magic_plus_button.dart';
 import 'package:things_clone/ui/widgets/pull_to_quick_find.dart';
 import 'package:things_clone/ui/widgets/quick_add_fab.dart';
+import 'package:things_clone/ui/widgets/quick_entry_todo_modal.dart';
 import 'package:things_clone/ui/widgets/things_icons.dart';
 import 'package:things_clone/ui/widgets/todo_row.dart';
 
@@ -49,6 +50,15 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen> {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
+  }
+
+  Future<void> _openQuickEntryForDate(DateTime date) async {
+    ref.read(expandedTodoIdProvider.notifier).collapse();
+    await showQuickEntryTodoModal(
+      context,
+      initialSchedule: ScheduleType.scheduled,
+      initialStartDate: date,
+    );
   }
 
   Future<void> _addTodoForDate(DateTime date) async {
@@ -124,7 +134,7 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen> {
         floatingActionButton: QuickAddFab(
           enableMagicDrag: true,
           tooltip: '点按新建明天待办 · 拖动可放到任意日期',
-          onPressed: () => _addTodoForDate(ThingsDateUtils.tomorrow()),
+          onPressed: () => _openQuickEntryForDate(ThingsDateUtils.tomorrow()),
         ),
         body: DragEdgeAutoScroller(
           controller: _scrollController,
@@ -159,7 +169,8 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen> {
                           (t) => ThingsDateUtils.isSameDay(t.todo.startDate, day),
                         )
                         .toList(),
-                    onQuickAdd: () => _addTodoForDate(day),
+                    onQuickAdd: () => _openQuickEntryForDate(day),
+                    onMagicDrop: () => _addTodoForDate(day),
                   ),
                 ],
 
@@ -203,11 +214,13 @@ class _UpcomingDayBlock extends StatelessWidget {
   final DateTime date;
   final List<TodoWithDetails> items;
   final VoidCallback onQuickAdd;
+  final VoidCallback onMagicDrop;
 
   const _UpcomingDayBlock({
     required this.date,
     required this.items,
     required this.onQuickAdd,
+    required this.onMagicDrop,
   });
 
   @override
@@ -267,7 +280,7 @@ class _UpcomingDayBlock extends StatelessWidget {
           MagicPlusDropSlot(
             isExpandedEmptyZone: true,
             label: '松手安排在 ${ThingsDateUtils.formatShortDate(date)}',
-            onDrop: onQuickAdd,
+            onDrop: onMagicDrop,
           )
         else ...[
           for (final item in items)
@@ -278,7 +291,7 @@ class _UpcomingDayBlock extends StatelessWidget {
             ),
           MagicPlusDropSlot(
             label: '松手添加到 ${ThingsDateUtils.formatShortDate(date)}',
-            onDrop: onQuickAdd,
+            onDrop: onMagicDrop,
           ),
         ],
         if (items.isEmpty) const SizedBox(height: 6),

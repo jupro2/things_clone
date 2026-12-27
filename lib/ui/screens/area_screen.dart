@@ -13,6 +13,7 @@ import 'package:things_clone/ui/widgets/create_list_sheet.dart';
 import 'package:things_clone/ui/widgets/magic_plus_button.dart';
 import 'package:things_clone/ui/widgets/pull_to_quick_find.dart';
 import 'package:things_clone/ui/widgets/quick_add_fab.dart';
+import 'package:things_clone/ui/widgets/quick_entry_todo_modal.dart';
 import 'package:things_clone/ui/widgets/things_icons.dart';
 import 'package:things_clone/ui/widgets/todo_row.dart';
 
@@ -129,7 +130,15 @@ class AreaScreen extends ConsumerWidget {
         floatingActionButton: QuickAddFab(
           enableMagicDrag: true,
           tooltip: '新建领域待办',
-          onPressed: () => _addDirectTodo(ref),
+          onPressed: () {
+            ref.read(expandedTodoIdProvider.notifier).collapse();
+            showQuickEntryTodoModal(
+              context,
+              initialSchedule: ScheduleType.anytime,
+              initialAreaId: areaId,
+              insertAtTop: false,
+            );
+          },
         ),
         body: PullToQuickFindWrapper(
           child: ListView(

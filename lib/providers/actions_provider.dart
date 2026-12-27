@@ -61,11 +61,14 @@ class TodoActionsController {
     ScheduleType scheduleType = ScheduleType.inbox,
     DateTime? startDate,
     bool isEvening = false,
+    DateTime? reminderTime,
     DateTime? deadline,
+    RecurrenceRule? recurrenceRule,
     String? projectId,
     String? areaId,
     String? headingId,
     List<String> tagIds = const [],
+    List<String> checklistTitles = const [],
     bool insertAtTop = false,
     double? customSortOrder,
   }) async {
@@ -83,33 +86,76 @@ class TodoActionsController {
     }
 
     // If added inside a Project or Area and scheduleType was default inbox, upgrade to anytime
-    final effectiveSchedule =
+    var effectiveSchedule =
         (scheduleType == ScheduleType.inbox &&
                 (projectId != null || areaId != null))
             ? ScheduleType.anytime
             : scheduleType;
 
-    await db.upsertTodo(TodosCompanion.insert(
-      id: id,
-      title: title,
-      notes: Value(notes),
-      scheduleType: Value(effectiveSchedule),
-      startDate:
-          Value(startDate != null ? ThingsDateUtils.dateOnly(startDate) : null),
-      isEvening: Value(isEvening),
-      deadline:
-          Value(deadline != null ? ThingsDateUtils.dateOnly(deadline) : null),
-      projectId: Value(projectId),
-      areaId: Value(areaId),
-      headingId: Value(headingId),
-      sortOrder: Value(sortOrder),
-      createdAt: now,
-      updatedAt: now,
-    ));
-
-    if (tagIds.isNotEmpty) {
-      await db.setTodoTags(id, tagIds);
+    // Repeating tasks in Things 3 need a start date; default to today if unscheduled.
+    var effectiveStartDate =
+        startDate != null ? ThingsDateUtils.dateOnly(startDate) : null;
+    if (recurrenceRule != null &&
+        (effectiveSchedule != ScheduleType.scheduled ||
+            effectiveStartDate == null)) {
+      effectiveSchedule = ScheduleType.scheduled;
+      effectiveStartDate = ThingsDateUtils.today();
     }
+
+    final effectiveReminder =
+        effectiveSchedule == ScheduleType.scheduled ? reminderTime : null;
+
+    await db.transaction(() async {
+      await db.upsertTodo(TodosCompanion.insert(
+        id: id,
+        title: title,
+        notes: Value(notes),
+        scheduleType: Value(effectiveSchedule),
+        startDate: Value(effectiveStartDate),
+        isEvening: Value(
+          effectiveSchedule == ScheduleType.scheduled ? isEvening : false,
+        ),
+        reminderTime: Value(effectiveReminder),
+        deadline:
+            Value(deadline != null ? ThingsDateUtils.dateOnly(deadline) : null),
+        recurrenceRuleJson: Value(recurrenceRule?.toJsonString()),
+        projectId: Value(projectId),
+        areaId: Value(areaId),
+        headingId: Value(headingId),
+        sortOrder: Value(sortOrder),
+        createdAt: now,
+        updatedAt: now,
+      ));
+
+      if (tagIds.isNotEmpty) {
+        await db.setTodoTags(id, tagIds);
+      }
+
+      var checkOrder = SortOrderUtils.step;
+      for (final raw in checklistTitles) {
+        final trimmed = raw.trim();
+        if (trimmed.isEmpty) continue;
+        await db.upsertChecklistItem(ChecklistItemsCompanion.insert(
+          id: _uuid.v4(),
+          todoId: id,
+          title: trimmed,
+          sortOrder: Value(checkOrder),
+          createdAt: now,
+          updatedAt: now,
+        ));
+        checkOrder += SortOrderUtils.step;
+      }
+    });
+
+    if (effectiveReminder != null) {
+      await notifications.scheduleTodoReminder(
+        todoId: id,
+        title: title.trim().isNotEmpty ? title.trim() : '待办提醒',
+        body: notes,
+        reminderTime: effectiveReminder,
+      );
+    }
+
     if (title.trim().isNotEmpty) {
       _syncTodoBackground(id);
     }
