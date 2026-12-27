@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:things_clone/core/theme/things_theme.dart';
 import 'package:things_clone/providers/database_provider.dart';
+import 'package:things_clone/providers/ticktick_providers.dart';
 import 'package:things_clone/providers/ui_state_providers.dart';
 import 'package:things_clone/ui/screens/home_screen.dart';
 
@@ -28,6 +29,7 @@ class _ThingsAppState extends ConsumerState<ThingsApp>
       ref.read(seedServiceProvider).seedIfEmpty();
       ref.read(themeModeProvider.notifier).loadSaved();
       ref.read(showCalendarEventsProvider.notifier).loadSaved();
+      ref.read(tickTickSyncProvider.notifier).loadSaved();
       ref.read(notificationServiceProvider).init();
     });
   }
@@ -49,6 +51,10 @@ class _ThingsAppState extends ConsumerState<ThingsApp>
     if (state == AppLifecycleState.resumed) {
       ref.read(currentDayProvider.notifier).refreshIfChanged();
       ref.read(calendarRefreshTickProvider.notifier).bump();
+      final tt = ref.read(tickTickSyncProvider);
+      if (tt.isConnected && tt.config.autoSync) {
+        ref.read(tickTickSyncProvider.notifier).syncNow(silent: true);
+      }
       _scheduleMidnightRollover();
     }
   }

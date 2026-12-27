@@ -12,8 +12,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:things_clone/core/theme/things_theme.dart';
 import 'package:things_clone/providers/actions_provider.dart';
 import 'package:things_clone/providers/database_provider.dart';
+import 'package:things_clone/providers/ticktick_providers.dart';
 import 'package:things_clone/providers/todo_providers.dart';
 import 'package:things_clone/providers/ui_state_providers.dart';
+import 'package:things_clone/ui/screens/ticktick_sync_screen.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -307,6 +309,43 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     },
                   ),
                 ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+
+          _SectionTitle('云同步（TickTick 国际版）', palette),
+          _SettingsCard(
+            children: [
+              Consumer(
+                builder: (context, ref, _) {
+                  final syncState = ref.watch(tickTickSyncProvider);
+                  return ListTile(
+                    leading: Icon(
+                      CupertinoIcons.arrow_2_circlepath_circle_fill,
+                      color: syncState.isConnected
+                          ? ThingsColors.logbookGreen
+                          : ThingsColors.primaryBlue,
+                      size: 24,
+                    ),
+                    title: const Text('TickTick 国际版双向同步'),
+                    subtitle: Text(
+                      syncState.isConnected
+                          ? (syncState.isSyncing
+                              ? '正在同步...'
+                              : (syncState.lastSummary ?? '已连接 ticktick.com'))
+                          : '连接账号以多端同步清单与待办',
+                    ),
+                    trailing: const Icon(CupertinoIcons.chevron_right, size: 17),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        CupertinoPageRoute(
+                          builder: (_) => const TickTickSyncScreen(),
+                        ),
+                      );
+                    },
+                  );
+                },
               ),
             ],
           ),

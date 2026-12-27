@@ -1,30 +1,57 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:things_clone/core/models/recurrence_rule.dart';
 import 'package:things_clone/core/utils/date_utils.dart';
 import 'package:things_clone/core/utils/sort_order.dart';
 import 'package:things_clone/data/database/app_database.dart';
+import 'package:things_clone/data/models/ticktick_models.dart';
 import 'package:things_clone/data/models/view_models.dart';
 import 'package:things_clone/data/services/notification_service.dart';
+import 'package:things_clone/data/services/ticktick_sync_service.dart';
 import 'package:things_clone/providers/database_provider.dart';
+import 'package:things_clone/providers/ticktick_providers.dart';
 import 'package:uuid/uuid.dart';
 
 final todoActionsProvider = Provider<TodoActionsController>((ref) {
   return TodoActionsController(
     db: ref.watch(appDatabaseProvider),
     notifications: ref.watch(notificationServiceProvider),
+    tickTickSync: ref.watch(tickTickSyncServiceProvider),
+    readTickTickConfig: () => ref.read(tickTickSyncProvider).config,
   );
 });
 
 class TodoActionsController {
   final AppDatabase db;
   final NotificationService notifications;
+  final TickTickSyncService? tickTickSync;
+  final TickTickConfig Function()? readTickTickConfig;
   static const _uuid = Uuid();
 
   TodoActionsController({
     required this.db,
     required this.notifications,
+    this.tickTickSync,
+    this.readTickTickConfig,
   });
+
+  void _syncTodoBackground(String todoId) {
+    final sync = tickTickSync;
+    final cfg = readTickTickConfig?.call();
+    if (sync != null && cfg != null && cfg.isConnected) {
+      unawaited(sync.pushTodoUpsert(cfg, todoId));
+    }
+  }
+
+  void _syncProjectBackground(String projectId) {
+    final sync = tickTickSync;
+    final cfg = readTickTickConfig?.call();
+    if (sync != null && cfg != null && cfg.isConnected) {
+      unawaited(sync.pushProjectUpsert(cfg, projectId));
+    }
+  }
 
   // ==================== To-Do Actions ====================
 
@@ -83,6 +110,9 @@ class TodoActionsController {
     if (tagIds.isNotEmpty) {
       await db.setTodoTags(id, tagIds);
     }
+    if (title.trim().isNotEmpty) {
+      _syncTodoBackground(id);
+    }
     return id;
   }
 
@@ -99,6 +129,7 @@ class TodoActionsController {
         updatedAt: Value(DateTime.now()),
       ),
     );
+    _syncTodoBackground(todoId);
   }
 
   Future<void> setTodoSchedule(
@@ -142,6 +173,7 @@ class TodoActionsController {
     } else {
       await notifications.cancelTodoReminder(todoId);
     }
+    _syncTodoBackground(todoId);
   }
 
   Future<void> setTodoDeadline(String todoId, DateTime? deadline) async {
@@ -154,6 +186,7 @@ class TodoActionsController {
         updatedAt: Value(DateTime.now()),
       ),
     );
+    _syncTodoBackground(todoId);
   }
 
   Future<void> setTodoRecurrence(String todoId, RecurrenceRule? rule) async {
@@ -179,6 +212,7 @@ class TodoActionsController {
         updatedAt: Value(now),
       ),
     );
+    _syncTodoBackground(todoId);
   }
 
   Future<void> moveTodo(
@@ -210,6 +244,7 @@ class TodoActionsController {
         updatedAt: Value(DateTime.now()),
       ),
     );
+    _syncTodoBackground(todoId);
   }
 
   /// Toggles completion status. If a repeating task is completed, automatically spawns
@@ -226,6 +261,11 @@ class TodoActionsController {
         ),
       );
       await notifications.cancelTodoReminder(todo.id);
+      final sync = tickTickSync;
+      final cfg = readTickTickConfig?.call();
+      if (sync != null && cfg != null && cfg.isConnected) {
+        unawaited(sync.pushTodoComplete(cfg, todo));
+      }
 
       // Handle repeating task spawning
       final rule = RecurrenceRule.fromJsonString(todo.recurrenceRuleJson);
@@ -339,6 +379,7 @@ class TodoActionsController {
   }
 
   Future<void> softDeleteTodo(String todoId) async {
+    final existing = await db.getTodoById(todoId);
     final now = DateTime.now();
     await db.updateTodoFields(
       todoId,
@@ -348,6 +389,11 @@ class TodoActionsController {
       ),
     );
     await notifications.cancelTodoReminder(todoId);
+    final sync = tickTickSync;
+    final cfg = readTickTickConfig?.call();
+    if (existing != null && sync != null && cfg != null && cfg.isConnected) {
+      unawaited(sync.pushTodoDelete(cfg, existing));
+    }
   }
 
   Future<void> restoreTodo(String todoId) async {
@@ -405,6 +451,7 @@ class TodoActionsController {
         updatedAt: Value(DateTime.now()),
       ),
     );
+    _syncTodoBackground(todoId);
   }
 
   Future<void> moveTodoWithinProject(
@@ -420,6 +467,7 @@ class TodoActionsController {
         updatedAt: Value(DateTime.now()),
       ),
     );
+    _syncTodoBackground(todoId);
   }
 
   // ==================== Checklist Actions ====================
@@ -437,6 +485,7 @@ class TodoActionsController {
       createdAt: now,
       updatedAt: now,
     ));
+    _syncTodoBackground(todoId);
     return id;
   }
 
@@ -448,6 +497,7 @@ class TodoActionsController {
         updatedAt: Value(DateTime.now()),
       ),
     );
+    _syncTodoBackground(item.todoId);
   }
 
   Future<void> updateChecklistItemTitle(String id, String title) async {
@@ -491,8 +541,10 @@ class TodoActionsController {
     );
   }
 
-  Future<void> setTodoTags(String todoId, List<String> tagIds) =>
-      db.setTodoTags(todoId, tagIds);
+  Future<void> setTodoTags(String todoId, List<String> tagIds) async {
+    await db.setTodoTags(todoId, tagIds);
+    _syncTodoBackground(todoId);
+  }
 
   // ==================== Project, Area & Heading Actions ====================
 
@@ -562,6 +614,7 @@ class TodoActionsController {
       createdAt: now,
       updatedAt: now,
     ));
+    _syncProjectBackground(id);
     return id;
   }
 
@@ -612,6 +665,7 @@ class TodoActionsController {
   }
 
   Future<void> softDeleteProject(String projectId) async {
+    final existing = await db.getProjectById(projectId);
     final now = DateTime.now();
     await db.updateProjectFields(
       projectId,
@@ -620,6 +674,11 @@ class TodoActionsController {
         updatedAt: Value(now),
       ),
     );
+    final sync = tickTickSync;
+    final cfg = readTickTickConfig?.call();
+    if (existing != null && sync != null && cfg != null && cfg.isConnected) {
+      unawaited(sync.pushProjectDelete(cfg, existing));
+    }
   }
 
   Future<void> restoreProject(String projectId) async {

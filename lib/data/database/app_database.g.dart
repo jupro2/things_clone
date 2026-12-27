@@ -576,6 +576,17 @@ class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0.0),
   );
+  static const VerificationMeta _remoteIdMeta = const VerificationMeta(
+    'remoteId',
+  );
+  @override
+  late final GeneratedColumn<String> remoteId = GeneratedColumn<String>(
+    'remote_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -621,6 +632,7 @@ class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
     status,
     completedAt,
     sortOrder,
+    remoteId,
     createdAt,
     updatedAt,
     deletedAt,
@@ -687,6 +699,12 @@ class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
       context.handle(
         _sortOrderMeta,
         sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    if (data.containsKey('remote_id')) {
+      context.handle(
+        _remoteIdMeta,
+        remoteId.isAcceptableOrUnknown(data['remote_id']!, _remoteIdMeta),
       );
     }
     if (data.containsKey('created_at')) {
@@ -764,6 +782,10 @@ class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
         DriftSqlType.double,
         data['${effectivePrefix}sort_order'],
       )!,
+      remoteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remote_id'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -803,6 +825,7 @@ class Project extends DataClass implements Insertable<Project> {
   final ItemStatus status;
   final DateTime? completedAt;
   final double sortOrder;
+  final String? remoteId;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -817,6 +840,7 @@ class Project extends DataClass implements Insertable<Project> {
     required this.status,
     this.completedAt,
     required this.sortOrder,
+    this.remoteId,
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
@@ -850,6 +874,9 @@ class Project extends DataClass implements Insertable<Project> {
       map['completed_at'] = Variable<DateTime>(completedAt);
     }
     map['sort_order'] = Variable<double>(sortOrder);
+    if (!nullToAbsent || remoteId != null) {
+      map['remote_id'] = Variable<String>(remoteId);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
@@ -878,6 +905,9 @@ class Project extends DataClass implements Insertable<Project> {
           ? const Value.absent()
           : Value(completedAt),
       sortOrder: Value(sortOrder),
+      remoteId: remoteId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteId),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -906,6 +936,7 @@ class Project extends DataClass implements Insertable<Project> {
       ),
       completedAt: serializer.fromJson<DateTime?>(json['completedAt']),
       sortOrder: serializer.fromJson<double>(json['sortOrder']),
+      remoteId: serializer.fromJson<String?>(json['remoteId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -929,6 +960,7 @@ class Project extends DataClass implements Insertable<Project> {
       ),
       'completedAt': serializer.toJson<DateTime?>(completedAt),
       'sortOrder': serializer.toJson<double>(sortOrder),
+      'remoteId': serializer.toJson<String?>(remoteId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -946,6 +978,7 @@ class Project extends DataClass implements Insertable<Project> {
     ItemStatus? status,
     Value<DateTime?> completedAt = const Value.absent(),
     double? sortOrder,
+    Value<String?> remoteId = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
@@ -960,6 +993,7 @@ class Project extends DataClass implements Insertable<Project> {
     status: status ?? this.status,
     completedAt: completedAt.present ? completedAt.value : this.completedAt,
     sortOrder: sortOrder ?? this.sortOrder,
+    remoteId: remoteId.present ? remoteId.value : this.remoteId,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -980,6 +1014,7 @@ class Project extends DataClass implements Insertable<Project> {
           ? data.completedAt.value
           : this.completedAt,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      remoteId: data.remoteId.present ? data.remoteId.value : this.remoteId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -999,6 +1034,7 @@ class Project extends DataClass implements Insertable<Project> {
           ..write('status: $status, ')
           ..write('completedAt: $completedAt, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('remoteId: $remoteId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt')
@@ -1018,6 +1054,7 @@ class Project extends DataClass implements Insertable<Project> {
     status,
     completedAt,
     sortOrder,
+    remoteId,
     createdAt,
     updatedAt,
     deletedAt,
@@ -1036,6 +1073,7 @@ class Project extends DataClass implements Insertable<Project> {
           other.status == this.status &&
           other.completedAt == this.completedAt &&
           other.sortOrder == this.sortOrder &&
+          other.remoteId == this.remoteId &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt);
@@ -1052,6 +1090,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
   final Value<ItemStatus> status;
   final Value<DateTime?> completedAt;
   final Value<double> sortOrder;
+  final Value<String?> remoteId;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
@@ -1067,6 +1106,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     this.status = const Value.absent(),
     this.completedAt = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.remoteId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -1083,6 +1123,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     this.status = const Value.absent(),
     this.completedAt = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.remoteId = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
@@ -1102,6 +1143,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     Expression<String>? status,
     Expression<DateTime>? completedAt,
     Expression<double>? sortOrder,
+    Expression<String>? remoteId,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
@@ -1118,6 +1160,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
       if (status != null) 'status': status,
       if (completedAt != null) 'completed_at': completedAt,
       if (sortOrder != null) 'sort_order': sortOrder,
+      if (remoteId != null) 'remote_id': remoteId,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -1136,6 +1179,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     Value<ItemStatus>? status,
     Value<DateTime?>? completedAt,
     Value<double>? sortOrder,
+    Value<String?>? remoteId,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
@@ -1152,6 +1196,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
       status: status ?? this.status,
       completedAt: completedAt ?? this.completedAt,
       sortOrder: sortOrder ?? this.sortOrder,
+      remoteId: remoteId ?? this.remoteId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -1196,6 +1241,9 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     if (sortOrder.present) {
       map['sort_order'] = Variable<double>(sortOrder.value);
     }
+    if (remoteId.present) {
+      map['remote_id'] = Variable<String>(remoteId.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -1224,6 +1272,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
           ..write('status: $status, ')
           ..write('completedAt: $completedAt, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('remoteId: $remoteId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -1279,6 +1328,17 @@ class $HeadingsTable extends Headings with TableInfo<$HeadingsTable, Heading> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0.0),
   );
+  static const VerificationMeta _remoteIdMeta = const VerificationMeta(
+    'remoteId',
+  );
+  @override
+  late final GeneratedColumn<String> remoteId = GeneratedColumn<String>(
+    'remote_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1318,6 +1378,7 @@ class $HeadingsTable extends Headings with TableInfo<$HeadingsTable, Heading> {
     projectId,
     title,
     sortOrder,
+    remoteId,
     createdAt,
     updatedAt,
     deletedAt,
@@ -1359,6 +1420,12 @@ class $HeadingsTable extends Headings with TableInfo<$HeadingsTable, Heading> {
       context.handle(
         _sortOrderMeta,
         sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    if (data.containsKey('remote_id')) {
+      context.handle(
+        _remoteIdMeta,
+        remoteId.isAcceptableOrUnknown(data['remote_id']!, _remoteIdMeta),
       );
     }
     if (data.containsKey('created_at')) {
@@ -1408,6 +1475,10 @@ class $HeadingsTable extends Headings with TableInfo<$HeadingsTable, Heading> {
         DriftSqlType.double,
         data['${effectivePrefix}sort_order'],
       )!,
+      remoteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remote_id'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -1434,6 +1505,7 @@ class Heading extends DataClass implements Insertable<Heading> {
   final String projectId;
   final String title;
   final double sortOrder;
+  final String? remoteId;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -1442,6 +1514,7 @@ class Heading extends DataClass implements Insertable<Heading> {
     required this.projectId,
     required this.title,
     required this.sortOrder,
+    this.remoteId,
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
@@ -1453,6 +1526,9 @@ class Heading extends DataClass implements Insertable<Heading> {
     map['project_id'] = Variable<String>(projectId);
     map['title'] = Variable<String>(title);
     map['sort_order'] = Variable<double>(sortOrder);
+    if (!nullToAbsent || remoteId != null) {
+      map['remote_id'] = Variable<String>(remoteId);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
@@ -1467,6 +1543,9 @@ class Heading extends DataClass implements Insertable<Heading> {
       projectId: Value(projectId),
       title: Value(title),
       sortOrder: Value(sortOrder),
+      remoteId: remoteId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteId),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -1485,6 +1564,7 @@ class Heading extends DataClass implements Insertable<Heading> {
       projectId: serializer.fromJson<String>(json['projectId']),
       title: serializer.fromJson<String>(json['title']),
       sortOrder: serializer.fromJson<double>(json['sortOrder']),
+      remoteId: serializer.fromJson<String?>(json['remoteId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -1498,6 +1578,7 @@ class Heading extends DataClass implements Insertable<Heading> {
       'projectId': serializer.toJson<String>(projectId),
       'title': serializer.toJson<String>(title),
       'sortOrder': serializer.toJson<double>(sortOrder),
+      'remoteId': serializer.toJson<String?>(remoteId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -1509,6 +1590,7 @@ class Heading extends DataClass implements Insertable<Heading> {
     String? projectId,
     String? title,
     double? sortOrder,
+    Value<String?> remoteId = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
@@ -1517,6 +1599,7 @@ class Heading extends DataClass implements Insertable<Heading> {
     projectId: projectId ?? this.projectId,
     title: title ?? this.title,
     sortOrder: sortOrder ?? this.sortOrder,
+    remoteId: remoteId.present ? remoteId.value : this.remoteId,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -1527,6 +1610,7 @@ class Heading extends DataClass implements Insertable<Heading> {
       projectId: data.projectId.present ? data.projectId.value : this.projectId,
       title: data.title.present ? data.title.value : this.title,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      remoteId: data.remoteId.present ? data.remoteId.value : this.remoteId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -1540,6 +1624,7 @@ class Heading extends DataClass implements Insertable<Heading> {
           ..write('projectId: $projectId, ')
           ..write('title: $title, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('remoteId: $remoteId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt')
@@ -1553,6 +1638,7 @@ class Heading extends DataClass implements Insertable<Heading> {
     projectId,
     title,
     sortOrder,
+    remoteId,
     createdAt,
     updatedAt,
     deletedAt,
@@ -1565,6 +1651,7 @@ class Heading extends DataClass implements Insertable<Heading> {
           other.projectId == this.projectId &&
           other.title == this.title &&
           other.sortOrder == this.sortOrder &&
+          other.remoteId == this.remoteId &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt);
@@ -1575,6 +1662,7 @@ class HeadingsCompanion extends UpdateCompanion<Heading> {
   final Value<String> projectId;
   final Value<String> title;
   final Value<double> sortOrder;
+  final Value<String?> remoteId;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
@@ -1584,6 +1672,7 @@ class HeadingsCompanion extends UpdateCompanion<Heading> {
     this.projectId = const Value.absent(),
     this.title = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.remoteId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -1594,6 +1683,7 @@ class HeadingsCompanion extends UpdateCompanion<Heading> {
     required String projectId,
     required String title,
     this.sortOrder = const Value.absent(),
+    this.remoteId = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
@@ -1608,6 +1698,7 @@ class HeadingsCompanion extends UpdateCompanion<Heading> {
     Expression<String>? projectId,
     Expression<String>? title,
     Expression<double>? sortOrder,
+    Expression<String>? remoteId,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
@@ -1618,6 +1709,7 @@ class HeadingsCompanion extends UpdateCompanion<Heading> {
       if (projectId != null) 'project_id': projectId,
       if (title != null) 'title': title,
       if (sortOrder != null) 'sort_order': sortOrder,
+      if (remoteId != null) 'remote_id': remoteId,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -1630,6 +1722,7 @@ class HeadingsCompanion extends UpdateCompanion<Heading> {
     Value<String>? projectId,
     Value<String>? title,
     Value<double>? sortOrder,
+    Value<String?>? remoteId,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
@@ -1640,6 +1733,7 @@ class HeadingsCompanion extends UpdateCompanion<Heading> {
       projectId: projectId ?? this.projectId,
       title: title ?? this.title,
       sortOrder: sortOrder ?? this.sortOrder,
+      remoteId: remoteId ?? this.remoteId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -1661,6 +1755,9 @@ class HeadingsCompanion extends UpdateCompanion<Heading> {
     }
     if (sortOrder.present) {
       map['sort_order'] = Variable<double>(sortOrder.value);
+    }
+    if (remoteId.present) {
+      map['remote_id'] = Variable<String>(remoteId.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -1684,6 +1781,7 @@ class HeadingsCompanion extends UpdateCompanion<Heading> {
           ..write('projectId: $projectId, ')
           ..write('title: $title, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('remoteId: $remoteId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -1859,6 +1957,39 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, Todo> {
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _remoteIdMeta = const VerificationMeta(
+    'remoteId',
+  );
+  @override
+  late final GeneratedColumn<String> remoteId = GeneratedColumn<String>(
+    'remote_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _remoteProjectIdMeta = const VerificationMeta(
+    'remoteProjectId',
+  );
+  @override
+  late final GeneratedColumn<String> remoteProjectId = GeneratedColumn<String>(
+    'remote_project_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _remoteEtagMeta = const VerificationMeta(
+    'remoteEtag',
+  );
+  @override
+  late final GeneratedColumn<String> remoteEtag = GeneratedColumn<String>(
+    'remote_etag',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1909,6 +2040,9 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, Todo> {
     completedAt,
     sortOrder,
     recurrenceRuleJson,
+    remoteId,
+    remoteProjectId,
+    remoteEtag,
     createdAt,
     updatedAt,
     deletedAt,
@@ -2013,6 +2147,27 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, Todo> {
         ),
       );
     }
+    if (data.containsKey('remote_id')) {
+      context.handle(
+        _remoteIdMeta,
+        remoteId.isAcceptableOrUnknown(data['remote_id']!, _remoteIdMeta),
+      );
+    }
+    if (data.containsKey('remote_project_id')) {
+      context.handle(
+        _remoteProjectIdMeta,
+        remoteProjectId.isAcceptableOrUnknown(
+          data['remote_project_id']!,
+          _remoteProjectIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('remote_etag')) {
+      context.handle(
+        _remoteEtagMeta,
+        remoteEtag.isAcceptableOrUnknown(data['remote_etag']!, _remoteEtagMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -2108,6 +2263,18 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, Todo> {
         DriftSqlType.string,
         data['${effectivePrefix}recurrence_rule_json'],
       ),
+      remoteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remote_id'],
+      ),
+      remoteProjectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remote_project_id'],
+      ),
+      remoteEtag: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remote_etag'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -2152,6 +2319,9 @@ class Todo extends DataClass implements Insertable<Todo> {
   final DateTime? completedAt;
   final double sortOrder;
   final String? recurrenceRuleJson;
+  final String? remoteId;
+  final String? remoteProjectId;
+  final String? remoteEtag;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -2171,6 +2341,9 @@ class Todo extends DataClass implements Insertable<Todo> {
     this.completedAt,
     required this.sortOrder,
     this.recurrenceRuleJson,
+    this.remoteId,
+    this.remoteProjectId,
+    this.remoteEtag,
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
@@ -2217,6 +2390,15 @@ class Todo extends DataClass implements Insertable<Todo> {
     if (!nullToAbsent || recurrenceRuleJson != null) {
       map['recurrence_rule_json'] = Variable<String>(recurrenceRuleJson);
     }
+    if (!nullToAbsent || remoteId != null) {
+      map['remote_id'] = Variable<String>(remoteId);
+    }
+    if (!nullToAbsent || remoteProjectId != null) {
+      map['remote_project_id'] = Variable<String>(remoteProjectId);
+    }
+    if (!nullToAbsent || remoteEtag != null) {
+      map['remote_etag'] = Variable<String>(remoteEtag);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
@@ -2258,6 +2440,15 @@ class Todo extends DataClass implements Insertable<Todo> {
       recurrenceRuleJson: recurrenceRuleJson == null && nullToAbsent
           ? const Value.absent()
           : Value(recurrenceRuleJson),
+      remoteId: remoteId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteId),
+      remoteProjectId: remoteProjectId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteProjectId),
+      remoteEtag: remoteEtag == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteEtag),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -2293,6 +2484,9 @@ class Todo extends DataClass implements Insertable<Todo> {
       recurrenceRuleJson: serializer.fromJson<String?>(
         json['recurrenceRuleJson'],
       ),
+      remoteId: serializer.fromJson<String?>(json['remoteId']),
+      remoteProjectId: serializer.fromJson<String?>(json['remoteProjectId']),
+      remoteEtag: serializer.fromJson<String?>(json['remoteEtag']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -2321,6 +2515,9 @@ class Todo extends DataClass implements Insertable<Todo> {
       'completedAt': serializer.toJson<DateTime?>(completedAt),
       'sortOrder': serializer.toJson<double>(sortOrder),
       'recurrenceRuleJson': serializer.toJson<String?>(recurrenceRuleJson),
+      'remoteId': serializer.toJson<String?>(remoteId),
+      'remoteProjectId': serializer.toJson<String?>(remoteProjectId),
+      'remoteEtag': serializer.toJson<String?>(remoteEtag),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -2343,6 +2540,9 @@ class Todo extends DataClass implements Insertable<Todo> {
     Value<DateTime?> completedAt = const Value.absent(),
     double? sortOrder,
     Value<String?> recurrenceRuleJson = const Value.absent(),
+    Value<String?> remoteId = const Value.absent(),
+    Value<String?> remoteProjectId = const Value.absent(),
+    Value<String?> remoteEtag = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
@@ -2364,6 +2564,11 @@ class Todo extends DataClass implements Insertable<Todo> {
     recurrenceRuleJson: recurrenceRuleJson.present
         ? recurrenceRuleJson.value
         : this.recurrenceRuleJson,
+    remoteId: remoteId.present ? remoteId.value : this.remoteId,
+    remoteProjectId: remoteProjectId.present
+        ? remoteProjectId.value
+        : this.remoteProjectId,
+    remoteEtag: remoteEtag.present ? remoteEtag.value : this.remoteEtag,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -2393,6 +2598,13 @@ class Todo extends DataClass implements Insertable<Todo> {
       recurrenceRuleJson: data.recurrenceRuleJson.present
           ? data.recurrenceRuleJson.value
           : this.recurrenceRuleJson,
+      remoteId: data.remoteId.present ? data.remoteId.value : this.remoteId,
+      remoteProjectId: data.remoteProjectId.present
+          ? data.remoteProjectId.value
+          : this.remoteProjectId,
+      remoteEtag: data.remoteEtag.present
+          ? data.remoteEtag.value
+          : this.remoteEtag,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -2417,6 +2629,9 @@ class Todo extends DataClass implements Insertable<Todo> {
           ..write('completedAt: $completedAt, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('recurrenceRuleJson: $recurrenceRuleJson, ')
+          ..write('remoteId: $remoteId, ')
+          ..write('remoteProjectId: $remoteProjectId, ')
+          ..write('remoteEtag: $remoteEtag, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt')
@@ -2425,7 +2640,7 @@ class Todo extends DataClass implements Insertable<Todo> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     projectId,
     areaId,
@@ -2441,10 +2656,13 @@ class Todo extends DataClass implements Insertable<Todo> {
     completedAt,
     sortOrder,
     recurrenceRuleJson,
+    remoteId,
+    remoteProjectId,
+    remoteEtag,
     createdAt,
     updatedAt,
     deletedAt,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2464,6 +2682,9 @@ class Todo extends DataClass implements Insertable<Todo> {
           other.completedAt == this.completedAt &&
           other.sortOrder == this.sortOrder &&
           other.recurrenceRuleJson == this.recurrenceRuleJson &&
+          other.remoteId == this.remoteId &&
+          other.remoteProjectId == this.remoteProjectId &&
+          other.remoteEtag == this.remoteEtag &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt);
@@ -2485,6 +2706,9 @@ class TodosCompanion extends UpdateCompanion<Todo> {
   final Value<DateTime?> completedAt;
   final Value<double> sortOrder;
   final Value<String?> recurrenceRuleJson;
+  final Value<String?> remoteId;
+  final Value<String?> remoteProjectId;
+  final Value<String?> remoteEtag;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
@@ -2505,6 +2729,9 @@ class TodosCompanion extends UpdateCompanion<Todo> {
     this.completedAt = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.recurrenceRuleJson = const Value.absent(),
+    this.remoteId = const Value.absent(),
+    this.remoteProjectId = const Value.absent(),
+    this.remoteEtag = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -2526,6 +2753,9 @@ class TodosCompanion extends UpdateCompanion<Todo> {
     this.completedAt = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.recurrenceRuleJson = const Value.absent(),
+    this.remoteId = const Value.absent(),
+    this.remoteProjectId = const Value.absent(),
+    this.remoteEtag = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
@@ -2550,6 +2780,9 @@ class TodosCompanion extends UpdateCompanion<Todo> {
     Expression<DateTime>? completedAt,
     Expression<double>? sortOrder,
     Expression<String>? recurrenceRuleJson,
+    Expression<String>? remoteId,
+    Expression<String>? remoteProjectId,
+    Expression<String>? remoteEtag,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
@@ -2572,6 +2805,9 @@ class TodosCompanion extends UpdateCompanion<Todo> {
       if (sortOrder != null) 'sort_order': sortOrder,
       if (recurrenceRuleJson != null)
         'recurrence_rule_json': recurrenceRuleJson,
+      if (remoteId != null) 'remote_id': remoteId,
+      if (remoteProjectId != null) 'remote_project_id': remoteProjectId,
+      if (remoteEtag != null) 'remote_etag': remoteEtag,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -2595,6 +2831,9 @@ class TodosCompanion extends UpdateCompanion<Todo> {
     Value<DateTime?>? completedAt,
     Value<double>? sortOrder,
     Value<String?>? recurrenceRuleJson,
+    Value<String?>? remoteId,
+    Value<String?>? remoteProjectId,
+    Value<String?>? remoteEtag,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
@@ -2616,6 +2855,9 @@ class TodosCompanion extends UpdateCompanion<Todo> {
       completedAt: completedAt ?? this.completedAt,
       sortOrder: sortOrder ?? this.sortOrder,
       recurrenceRuleJson: recurrenceRuleJson ?? this.recurrenceRuleJson,
+      remoteId: remoteId ?? this.remoteId,
+      remoteProjectId: remoteProjectId ?? this.remoteProjectId,
+      remoteEtag: remoteEtag ?? this.remoteEtag,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -2675,6 +2917,15 @@ class TodosCompanion extends UpdateCompanion<Todo> {
     if (recurrenceRuleJson.present) {
       map['recurrence_rule_json'] = Variable<String>(recurrenceRuleJson.value);
     }
+    if (remoteId.present) {
+      map['remote_id'] = Variable<String>(remoteId.value);
+    }
+    if (remoteProjectId.present) {
+      map['remote_project_id'] = Variable<String>(remoteProjectId.value);
+    }
+    if (remoteEtag.present) {
+      map['remote_etag'] = Variable<String>(remoteEtag.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2708,6 +2959,9 @@ class TodosCompanion extends UpdateCompanion<Todo> {
           ..write('completedAt: $completedAt, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('recurrenceRuleJson: $recurrenceRuleJson, ')
+          ..write('remoteId: $remoteId, ')
+          ..write('remoteProjectId: $remoteProjectId, ')
+          ..write('remoteEtag: $remoteEtag, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -2777,6 +3031,17 @@ class $ChecklistItemsTable extends ChecklistItems
     requiredDuringInsert: false,
     defaultValue: const Constant(0.0),
   );
+  static const VerificationMeta _remoteIdMeta = const VerificationMeta(
+    'remoteId',
+  );
+  @override
+  late final GeneratedColumn<String> remoteId = GeneratedColumn<String>(
+    'remote_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -2806,6 +3071,7 @@ class $ChecklistItemsTable extends ChecklistItems
     title,
     isCompleted,
     sortOrder,
+    remoteId,
     createdAt,
     updatedAt,
   ];
@@ -2857,6 +3123,12 @@ class $ChecklistItemsTable extends ChecklistItems
         sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
       );
     }
+    if (data.containsKey('remote_id')) {
+      context.handle(
+        _remoteIdMeta,
+        remoteId.isAcceptableOrUnknown(data['remote_id']!, _remoteIdMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -2902,6 +3174,10 @@ class $ChecklistItemsTable extends ChecklistItems
         DriftSqlType.double,
         data['${effectivePrefix}sort_order'],
       )!,
+      remoteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remote_id'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -2925,6 +3201,7 @@ class ChecklistItem extends DataClass implements Insertable<ChecklistItem> {
   final String title;
   final bool isCompleted;
   final double sortOrder;
+  final String? remoteId;
   final DateTime createdAt;
   final DateTime updatedAt;
   const ChecklistItem({
@@ -2933,6 +3210,7 @@ class ChecklistItem extends DataClass implements Insertable<ChecklistItem> {
     required this.title,
     required this.isCompleted,
     required this.sortOrder,
+    this.remoteId,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -2944,6 +3222,9 @@ class ChecklistItem extends DataClass implements Insertable<ChecklistItem> {
     map['title'] = Variable<String>(title);
     map['is_completed'] = Variable<bool>(isCompleted);
     map['sort_order'] = Variable<double>(sortOrder);
+    if (!nullToAbsent || remoteId != null) {
+      map['remote_id'] = Variable<String>(remoteId);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -2956,6 +3237,9 @@ class ChecklistItem extends DataClass implements Insertable<ChecklistItem> {
       title: Value(title),
       isCompleted: Value(isCompleted),
       sortOrder: Value(sortOrder),
+      remoteId: remoteId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteId),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -2972,6 +3256,7 @@ class ChecklistItem extends DataClass implements Insertable<ChecklistItem> {
       title: serializer.fromJson<String>(json['title']),
       isCompleted: serializer.fromJson<bool>(json['isCompleted']),
       sortOrder: serializer.fromJson<double>(json['sortOrder']),
+      remoteId: serializer.fromJson<String?>(json['remoteId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -2985,6 +3270,7 @@ class ChecklistItem extends DataClass implements Insertable<ChecklistItem> {
       'title': serializer.toJson<String>(title),
       'isCompleted': serializer.toJson<bool>(isCompleted),
       'sortOrder': serializer.toJson<double>(sortOrder),
+      'remoteId': serializer.toJson<String?>(remoteId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -2996,6 +3282,7 @@ class ChecklistItem extends DataClass implements Insertable<ChecklistItem> {
     String? title,
     bool? isCompleted,
     double? sortOrder,
+    Value<String?> remoteId = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => ChecklistItem(
@@ -3004,6 +3291,7 @@ class ChecklistItem extends DataClass implements Insertable<ChecklistItem> {
     title: title ?? this.title,
     isCompleted: isCompleted ?? this.isCompleted,
     sortOrder: sortOrder ?? this.sortOrder,
+    remoteId: remoteId.present ? remoteId.value : this.remoteId,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -3016,6 +3304,7 @@ class ChecklistItem extends DataClass implements Insertable<ChecklistItem> {
           ? data.isCompleted.value
           : this.isCompleted,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      remoteId: data.remoteId.present ? data.remoteId.value : this.remoteId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -3029,6 +3318,7 @@ class ChecklistItem extends DataClass implements Insertable<ChecklistItem> {
           ..write('title: $title, ')
           ..write('isCompleted: $isCompleted, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('remoteId: $remoteId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -3042,6 +3332,7 @@ class ChecklistItem extends DataClass implements Insertable<ChecklistItem> {
     title,
     isCompleted,
     sortOrder,
+    remoteId,
     createdAt,
     updatedAt,
   );
@@ -3054,6 +3345,7 @@ class ChecklistItem extends DataClass implements Insertable<ChecklistItem> {
           other.title == this.title &&
           other.isCompleted == this.isCompleted &&
           other.sortOrder == this.sortOrder &&
+          other.remoteId == this.remoteId &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -3064,6 +3356,7 @@ class ChecklistItemsCompanion extends UpdateCompanion<ChecklistItem> {
   final Value<String> title;
   final Value<bool> isCompleted;
   final Value<double> sortOrder;
+  final Value<String?> remoteId;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -3073,6 +3366,7 @@ class ChecklistItemsCompanion extends UpdateCompanion<ChecklistItem> {
     this.title = const Value.absent(),
     this.isCompleted = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.remoteId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -3083,6 +3377,7 @@ class ChecklistItemsCompanion extends UpdateCompanion<ChecklistItem> {
     required String title,
     this.isCompleted = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.remoteId = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
@@ -3097,6 +3392,7 @@ class ChecklistItemsCompanion extends UpdateCompanion<ChecklistItem> {
     Expression<String>? title,
     Expression<bool>? isCompleted,
     Expression<double>? sortOrder,
+    Expression<String>? remoteId,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -3107,6 +3403,7 @@ class ChecklistItemsCompanion extends UpdateCompanion<ChecklistItem> {
       if (title != null) 'title': title,
       if (isCompleted != null) 'is_completed': isCompleted,
       if (sortOrder != null) 'sort_order': sortOrder,
+      if (remoteId != null) 'remote_id': remoteId,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -3119,6 +3416,7 @@ class ChecklistItemsCompanion extends UpdateCompanion<ChecklistItem> {
     Value<String>? title,
     Value<bool>? isCompleted,
     Value<double>? sortOrder,
+    Value<String?>? remoteId,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -3129,6 +3427,7 @@ class ChecklistItemsCompanion extends UpdateCompanion<ChecklistItem> {
       title: title ?? this.title,
       isCompleted: isCompleted ?? this.isCompleted,
       sortOrder: sortOrder ?? this.sortOrder,
+      remoteId: remoteId ?? this.remoteId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -3153,6 +3452,9 @@ class ChecklistItemsCompanion extends UpdateCompanion<ChecklistItem> {
     if (sortOrder.present) {
       map['sort_order'] = Variable<double>(sortOrder.value);
     }
+    if (remoteId.present) {
+      map['remote_id'] = Variable<String>(remoteId.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -3173,6 +3475,7 @@ class ChecklistItemsCompanion extends UpdateCompanion<ChecklistItem> {
           ..write('title: $title, ')
           ..write('isCompleted: $isCompleted, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('remoteId: $remoteId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -3216,6 +3519,17 @@ class $TagsTable extends Tags with TableInfo<$TagsTable, Tag> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0.0),
   );
+  static const VerificationMeta _remoteIdMeta = const VerificationMeta(
+    'remoteId',
+  );
+  @override
+  late final GeneratedColumn<String> remoteId = GeneratedColumn<String>(
+    'remote_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -3254,6 +3568,7 @@ class $TagsTable extends Tags with TableInfo<$TagsTable, Tag> {
     id,
     name,
     sortOrder,
+    remoteId,
     createdAt,
     updatedAt,
     deletedAt,
@@ -3287,6 +3602,12 @@ class $TagsTable extends Tags with TableInfo<$TagsTable, Tag> {
       context.handle(
         _sortOrderMeta,
         sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    if (data.containsKey('remote_id')) {
+      context.handle(
+        _remoteIdMeta,
+        remoteId.isAcceptableOrUnknown(data['remote_id']!, _remoteIdMeta),
       );
     }
     if (data.containsKey('created_at')) {
@@ -3332,6 +3653,10 @@ class $TagsTable extends Tags with TableInfo<$TagsTable, Tag> {
         DriftSqlType.double,
         data['${effectivePrefix}sort_order'],
       )!,
+      remoteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remote_id'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -3357,6 +3682,7 @@ class Tag extends DataClass implements Insertable<Tag> {
   final String id;
   final String name;
   final double sortOrder;
+  final String? remoteId;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -3364,6 +3690,7 @@ class Tag extends DataClass implements Insertable<Tag> {
     required this.id,
     required this.name,
     required this.sortOrder,
+    this.remoteId,
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
@@ -3374,6 +3701,9 @@ class Tag extends DataClass implements Insertable<Tag> {
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
     map['sort_order'] = Variable<double>(sortOrder);
+    if (!nullToAbsent || remoteId != null) {
+      map['remote_id'] = Variable<String>(remoteId);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
@@ -3387,6 +3717,9 @@ class Tag extends DataClass implements Insertable<Tag> {
       id: Value(id),
       name: Value(name),
       sortOrder: Value(sortOrder),
+      remoteId: remoteId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteId),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -3404,6 +3737,7 @@ class Tag extends DataClass implements Insertable<Tag> {
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       sortOrder: serializer.fromJson<double>(json['sortOrder']),
+      remoteId: serializer.fromJson<String?>(json['remoteId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -3416,6 +3750,7 @@ class Tag extends DataClass implements Insertable<Tag> {
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
       'sortOrder': serializer.toJson<double>(sortOrder),
+      'remoteId': serializer.toJson<String?>(remoteId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -3426,6 +3761,7 @@ class Tag extends DataClass implements Insertable<Tag> {
     String? id,
     String? name,
     double? sortOrder,
+    Value<String?> remoteId = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
@@ -3433,6 +3769,7 @@ class Tag extends DataClass implements Insertable<Tag> {
     id: id ?? this.id,
     name: name ?? this.name,
     sortOrder: sortOrder ?? this.sortOrder,
+    remoteId: remoteId.present ? remoteId.value : this.remoteId,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -3442,6 +3779,7 @@ class Tag extends DataClass implements Insertable<Tag> {
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      remoteId: data.remoteId.present ? data.remoteId.value : this.remoteId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -3454,6 +3792,7 @@ class Tag extends DataClass implements Insertable<Tag> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('remoteId: $remoteId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt')
@@ -3462,8 +3801,15 @@ class Tag extends DataClass implements Insertable<Tag> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, sortOrder, createdAt, updatedAt, deletedAt);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    sortOrder,
+    remoteId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3471,6 +3817,7 @@ class Tag extends DataClass implements Insertable<Tag> {
           other.id == this.id &&
           other.name == this.name &&
           other.sortOrder == this.sortOrder &&
+          other.remoteId == this.remoteId &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt);
@@ -3480,6 +3827,7 @@ class TagsCompanion extends UpdateCompanion<Tag> {
   final Value<String> id;
   final Value<String> name;
   final Value<double> sortOrder;
+  final Value<String?> remoteId;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
@@ -3488,6 +3836,7 @@ class TagsCompanion extends UpdateCompanion<Tag> {
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.remoteId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -3497,6 +3846,7 @@ class TagsCompanion extends UpdateCompanion<Tag> {
     required String id,
     required String name,
     this.sortOrder = const Value.absent(),
+    this.remoteId = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
@@ -3509,6 +3859,7 @@ class TagsCompanion extends UpdateCompanion<Tag> {
     Expression<String>? id,
     Expression<String>? name,
     Expression<double>? sortOrder,
+    Expression<String>? remoteId,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
@@ -3518,6 +3869,7 @@ class TagsCompanion extends UpdateCompanion<Tag> {
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (sortOrder != null) 'sort_order': sortOrder,
+      if (remoteId != null) 'remote_id': remoteId,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -3529,6 +3881,7 @@ class TagsCompanion extends UpdateCompanion<Tag> {
     Value<String>? id,
     Value<String>? name,
     Value<double>? sortOrder,
+    Value<String?>? remoteId,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
@@ -3538,6 +3891,7 @@ class TagsCompanion extends UpdateCompanion<Tag> {
       id: id ?? this.id,
       name: name ?? this.name,
       sortOrder: sortOrder ?? this.sortOrder,
+      remoteId: remoteId ?? this.remoteId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -3556,6 +3910,9 @@ class TagsCompanion extends UpdateCompanion<Tag> {
     }
     if (sortOrder.present) {
       map['sort_order'] = Variable<double>(sortOrder.value);
+    }
+    if (remoteId.present) {
+      map['remote_id'] = Variable<String>(remoteId.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -3578,6 +3935,7 @@ class TagsCompanion extends UpdateCompanion<Tag> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('remoteId: $remoteId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -4290,6 +4648,7 @@ typedef $$ProjectsTableCreateCompanionBuilder =
       Value<ItemStatus> status,
       Value<DateTime?> completedAt,
       Value<double> sortOrder,
+      Value<String?> remoteId,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<DateTime?> deletedAt,
@@ -4307,6 +4666,7 @@ typedef $$ProjectsTableUpdateCompanionBuilder =
       Value<ItemStatus> status,
       Value<DateTime?> completedAt,
       Value<double> sortOrder,
+      Value<String?> remoteId,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
@@ -4371,6 +4731,11 @@ class $$ProjectsTableFilterComposer
 
   ColumnFilters<double> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remoteId => $composableBuilder(
+    column: $table.remoteId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4449,6 +4814,11 @@ class $$ProjectsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get remoteId => $composableBuilder(
+    column: $table.remoteId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -4509,6 +4879,9 @@ class $$ProjectsTableAnnotationComposer
   GeneratedColumn<double> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
 
+  GeneratedColumn<String> get remoteId =>
+      $composableBuilder(column: $table.remoteId, builder: (column) => column);
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -4557,6 +4930,7 @@ class $$ProjectsTableTableManager
                 Value<ItemStatus> status = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
                 Value<double> sortOrder = const Value.absent(),
+                Value<String?> remoteId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -4572,6 +4946,7 @@ class $$ProjectsTableTableManager
                 status: status,
                 completedAt: completedAt,
                 sortOrder: sortOrder,
+                remoteId: remoteId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -4589,6 +4964,7 @@ class $$ProjectsTableTableManager
                 Value<ItemStatus> status = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
                 Value<double> sortOrder = const Value.absent(),
+                Value<String?> remoteId = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -4604,6 +4980,7 @@ class $$ProjectsTableTableManager
                 status: status,
                 completedAt: completedAt,
                 sortOrder: sortOrder,
+                remoteId: remoteId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -4646,6 +5023,7 @@ typedef $$HeadingsTableCreateCompanionBuilder =
       required String projectId,
       required String title,
       Value<double> sortOrder,
+      Value<String?> remoteId,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<DateTime?> deletedAt,
@@ -4657,6 +5035,7 @@ typedef $$HeadingsTableUpdateCompanionBuilder =
       Value<String> projectId,
       Value<String> title,
       Value<double> sortOrder,
+      Value<String?> remoteId,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
@@ -4689,6 +5068,11 @@ class $$HeadingsTableFilterComposer
 
   ColumnFilters<double> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remoteId => $composableBuilder(
+    column: $table.remoteId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4737,6 +5121,11 @@ class $$HeadingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get remoteId => $composableBuilder(
+    column: $table.remoteId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -4773,6 +5162,9 @@ class $$HeadingsTableAnnotationComposer
 
   GeneratedColumn<double> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<String> get remoteId =>
+      $composableBuilder(column: $table.remoteId, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -4816,6 +5208,7 @@ class $$HeadingsTableTableManager
                 Value<String> projectId = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<double> sortOrder = const Value.absent(),
+                Value<String?> remoteId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -4825,6 +5218,7 @@ class $$HeadingsTableTableManager
                 projectId: projectId,
                 title: title,
                 sortOrder: sortOrder,
+                remoteId: remoteId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -4836,6 +5230,7 @@ class $$HeadingsTableTableManager
                 required String projectId,
                 required String title,
                 Value<double> sortOrder = const Value.absent(),
+                Value<String?> remoteId = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -4845,6 +5240,7 @@ class $$HeadingsTableTableManager
                 projectId: projectId,
                 title: title,
                 sortOrder: sortOrder,
+                remoteId: remoteId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -4898,6 +5294,9 @@ typedef $$TodosTableCreateCompanionBuilder =
       Value<DateTime?> completedAt,
       Value<double> sortOrder,
       Value<String?> recurrenceRuleJson,
+      Value<String?> remoteId,
+      Value<String?> remoteProjectId,
+      Value<String?> remoteEtag,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<DateTime?> deletedAt,
@@ -4920,6 +5319,9 @@ typedef $$TodosTableUpdateCompanionBuilder =
       Value<DateTime?> completedAt,
       Value<double> sortOrder,
       Value<String?> recurrenceRuleJson,
+      Value<String?> remoteId,
+      Value<String?> remoteProjectId,
+      Value<String?> remoteEtag,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
@@ -5008,6 +5410,21 @@ class $$TodosTableFilterComposer extends Composer<_$AppDatabase, $TodosTable> {
 
   ColumnFilters<String> get recurrenceRuleJson => $composableBuilder(
     column: $table.recurrenceRuleJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remoteId => $composableBuilder(
+    column: $table.remoteId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remoteProjectId => $composableBuilder(
+    column: $table.remoteProjectId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remoteEtag => $composableBuilder(
+    column: $table.remoteEtag,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5111,6 +5528,21 @@ class $$TodosTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get remoteId => $composableBuilder(
+    column: $table.remoteId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get remoteProjectId => $composableBuilder(
+    column: $table.remoteProjectId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get remoteEtag => $composableBuilder(
+    column: $table.remoteEtag,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -5190,6 +5622,19 @@ class $$TodosTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get remoteId =>
+      $composableBuilder(column: $table.remoteId, builder: (column) => column);
+
+  GeneratedColumn<String> get remoteProjectId => $composableBuilder(
+    column: $table.remoteProjectId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get remoteEtag => $composableBuilder(
+    column: $table.remoteEtag,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -5243,6 +5688,9 @@ class $$TodosTableTableManager
                 Value<DateTime?> completedAt = const Value.absent(),
                 Value<double> sortOrder = const Value.absent(),
                 Value<String?> recurrenceRuleJson = const Value.absent(),
+                Value<String?> remoteId = const Value.absent(),
+                Value<String?> remoteProjectId = const Value.absent(),
+                Value<String?> remoteEtag = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -5263,6 +5711,9 @@ class $$TodosTableTableManager
                 completedAt: completedAt,
                 sortOrder: sortOrder,
                 recurrenceRuleJson: recurrenceRuleJson,
+                remoteId: remoteId,
+                remoteProjectId: remoteProjectId,
+                remoteEtag: remoteEtag,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -5285,6 +5736,9 @@ class $$TodosTableTableManager
                 Value<DateTime?> completedAt = const Value.absent(),
                 Value<double> sortOrder = const Value.absent(),
                 Value<String?> recurrenceRuleJson = const Value.absent(),
+                Value<String?> remoteId = const Value.absent(),
+                Value<String?> remoteProjectId = const Value.absent(),
+                Value<String?> remoteEtag = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -5305,6 +5759,9 @@ class $$TodosTableTableManager
                 completedAt: completedAt,
                 sortOrder: sortOrder,
                 recurrenceRuleJson: recurrenceRuleJson,
+                remoteId: remoteId,
+                remoteProjectId: remoteProjectId,
+                remoteEtag: remoteEtag,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -5348,6 +5805,7 @@ typedef $$ChecklistItemsTableCreateCompanionBuilder =
       required String title,
       Value<bool> isCompleted,
       Value<double> sortOrder,
+      Value<String?> remoteId,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<int> rowid,
@@ -5359,6 +5817,7 @@ typedef $$ChecklistItemsTableUpdateCompanionBuilder =
       Value<String> title,
       Value<bool> isCompleted,
       Value<double> sortOrder,
+      Value<String?> remoteId,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -5395,6 +5854,11 @@ class $$ChecklistItemsTableFilterComposer
 
   ColumnFilters<double> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remoteId => $composableBuilder(
+    column: $table.remoteId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5443,6 +5907,11 @@ class $$ChecklistItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get remoteId => $composableBuilder(
+    column: $table.remoteId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -5479,6 +5948,9 @@ class $$ChecklistItemsTableAnnotationComposer
 
   GeneratedColumn<double> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<String> get remoteId =>
+      $composableBuilder(column: $table.remoteId, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -5525,6 +5997,7 @@ class $$ChecklistItemsTableTableManager
                 Value<String> title = const Value.absent(),
                 Value<bool> isCompleted = const Value.absent(),
                 Value<double> sortOrder = const Value.absent(),
+                Value<String?> remoteId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -5534,6 +6007,7 @@ class $$ChecklistItemsTableTableManager
                 title: title,
                 isCompleted: isCompleted,
                 sortOrder: sortOrder,
+                remoteId: remoteId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -5545,6 +6019,7 @@ class $$ChecklistItemsTableTableManager
                 required String title,
                 Value<bool> isCompleted = const Value.absent(),
                 Value<double> sortOrder = const Value.absent(),
+                Value<String?> remoteId = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -5554,6 +6029,7 @@ class $$ChecklistItemsTableTableManager
                 title: title,
                 isCompleted: isCompleted,
                 sortOrder: sortOrder,
+                remoteId: remoteId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -5597,6 +6073,7 @@ typedef $$TagsTableCreateCompanionBuilder =
       required String id,
       required String name,
       Value<double> sortOrder,
+      Value<String?> remoteId,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<DateTime?> deletedAt,
@@ -5607,6 +6084,7 @@ typedef $$TagsTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> name,
       Value<double> sortOrder,
+      Value<String?> remoteId,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
@@ -5633,6 +6111,11 @@ class $$TagsTableFilterComposer extends Composer<_$AppDatabase, $TagsTable> {
 
   ColumnFilters<double> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remoteId => $composableBuilder(
+    column: $table.remoteId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5675,6 +6158,11 @@ class $$TagsTableOrderingComposer extends Composer<_$AppDatabase, $TagsTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get remoteId => $composableBuilder(
+    column: $table.remoteId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -5708,6 +6196,9 @@ class $$TagsTableAnnotationComposer
 
   GeneratedColumn<double> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<String> get remoteId =>
+      $composableBuilder(column: $table.remoteId, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -5750,6 +6241,7 @@ class $$TagsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<double> sortOrder = const Value.absent(),
+                Value<String?> remoteId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -5758,6 +6250,7 @@ class $$TagsTableTableManager
                 id: id,
                 name: name,
                 sortOrder: sortOrder,
+                remoteId: remoteId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -5768,6 +6261,7 @@ class $$TagsTableTableManager
                 required String id,
                 required String name,
                 Value<double> sortOrder = const Value.absent(),
+                Value<String?> remoteId = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -5776,6 +6270,7 @@ class $$TagsTableTableManager
                 id: id,
                 name: name,
                 sortOrder: sortOrder,
+                remoteId: remoteId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,

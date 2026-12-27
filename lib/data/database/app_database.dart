@@ -44,6 +44,7 @@ class Projects extends Table {
       textEnum<ItemStatus>().withDefault(const Constant('active'))();
   DateTimeColumn get completedAt => dateTime().nullable()();
   RealColumn get sortOrder => real().withDefault(const Constant(0.0))();
+  TextColumn get remoteId => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
@@ -57,6 +58,7 @@ class Headings extends Table {
   TextColumn get projectId => text()();
   TextColumn get title => text()();
   RealColumn get sortOrder => real().withDefault(const Constant(0.0))();
+  TextColumn get remoteId => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
@@ -83,6 +85,9 @@ class Todos extends Table {
   DateTimeColumn get completedAt => dateTime().nullable()();
   RealColumn get sortOrder => real().withDefault(const Constant(0.0))();
   TextColumn get recurrenceRuleJson => text().nullable()();
+  TextColumn get remoteId => text().nullable()();
+  TextColumn get remoteProjectId => text().nullable()();
+  TextColumn get remoteEtag => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
@@ -97,6 +102,7 @@ class ChecklistItems extends Table {
   TextColumn get title => text()();
   BoolColumn get isCompleted => boolean().withDefault(const Constant(false))();
   RealColumn get sortOrder => real().withDefault(const Constant(0.0))();
+  TextColumn get remoteId => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 
@@ -108,6 +114,7 @@ class Tags extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
   RealColumn get sortOrder => real().withDefault(const Constant(0.0))();
+  TextColumn get remoteId => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
@@ -150,7 +157,23 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) => m.createAll(),
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.addColumn(projects, projects.remoteId);
+            await m.addColumn(headings, headings.remoteId);
+            await m.addColumn(todos, todos.remoteId);
+            await m.addColumn(todos, todos.remoteProjectId);
+            await m.addColumn(todos, todos.remoteEtag);
+            await m.addColumn(checklistItems, checklistItems.remoteId);
+            await m.addColumn(tags, tags.remoteId);
+          }
+        },
+      );
 
   static QueryExecutor _openConnection() {
     return driftDatabase(name: 'things_local_db');
@@ -237,6 +260,46 @@ class AppDatabase extends _$AppDatabase {
 
   Future<Todo?> getTodoById(String id) {
     return (select(todos)..where((t) => t.id.equals(id))).getSingleOrNull();
+  }
+
+  Future<Todo?> getTodoByRemoteId(String remoteId) {
+    return (select(todos)..where((t) => t.remoteId.equals(remoteId)))
+        .getSingleOrNull();
+  }
+
+  Future<Project?> getProjectById(String id) {
+    return (select(projects)..where((t) => t.id.equals(id))).getSingleOrNull();
+  }
+
+  Future<Project?> getProjectByRemoteId(String remoteId) {
+    return (select(projects)..where((t) => t.remoteId.equals(remoteId)))
+        .getSingleOrNull();
+  }
+
+  Future<Heading?> getHeadingByRemoteId(String remoteId) {
+    return (select(headings)..where((t) => t.remoteId.equals(remoteId)))
+        .getSingleOrNull();
+  }
+
+  Future<Heading?> getHeadingById(String id) {
+    return (select(headings)..where((t) => t.id.equals(id))).getSingleOrNull();
+  }
+
+  Future<List<Todo>> getAllSyncedActiveTodos() {
+    return (select(todos)
+          ..where((t) =>
+              t.remoteId.isNotNull() &
+              t.deletedAt.isNull() &
+              t.status.equalsValue(ItemStatus.active)))
+        .get();
+  }
+
+  Future<List<Tag>> getAllActiveTags() {
+    return (select(tags)..where((t) => t.deletedAt.isNull())).get();
+  }
+
+  Future<void> deleteChecklistsForTodo(String todoId) {
+    return (delete(checklistItems)..where((t) => t.todoId.equals(todoId))).go();
   }
 
   Future<List<ChecklistItem>> getChecklistForTodo(String todoId) {

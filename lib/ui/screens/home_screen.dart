@@ -5,6 +5,7 @@ import 'package:things_clone/core/theme/things_theme.dart';
 import 'package:things_clone/data/database/app_database.dart';
 import 'package:things_clone/data/models/view_models.dart';
 import 'package:things_clone/providers/actions_provider.dart';
+import 'package:things_clone/providers/ticktick_providers.dart';
 import 'package:things_clone/providers/todo_providers.dart';
 import 'package:things_clone/providers/ui_state_providers.dart';
 import 'package:things_clone/ui/screens/area_screen.dart';
@@ -70,6 +71,7 @@ class HomeScreen extends ConsumerWidget {
     final counts = ref.watch(smartListCountsProvider);
     final standaloneProjects = ref.watch(standaloneProjectsProvider);
     final areasWithProjects = ref.watch(areasWithProjectsProvider);
+    final tickTickState = ref.watch(tickTickSyncProvider);
 
     return Scaffold(
       backgroundColor: palette.homeBg,
@@ -117,7 +119,30 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 4),
+                  if (tickTickState.isConnected)
+                    IconButton(
+                      tooltip: tickTickState.isSyncing ? '同步中...' : '同步 TickTick',
+                      icon: tickTickState.isSyncing
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: ThingsColors.primaryBlue,
+                              ),
+                            )
+                          : const Icon(
+                              CupertinoIcons.arrow_2_circlepath,
+                              size: 20,
+                              color: ThingsColors.primaryBlue,
+                            ),
+                      onPressed: tickTickState.isSyncing
+                          ? null
+                          : () => ref
+                              .read(tickTickSyncProvider.notifier)
+                              .syncNow(),
+                    ),
                   IconButton(
                     tooltip: '设置与备份',
                     icon: Icon(

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:things_clone/data/models/ticktick_models.dart';
 
 /// Lightweight local JSON settings persistence (zero extra native plugins).
 class SettingsStorage {
@@ -70,6 +71,32 @@ class SettingsStorage {
         } catch (_) {}
       }
       map['showCalendarEvents'] = enabled;
+      await file.writeAsString(jsonEncode(map));
+    } catch (_) {}
+  }
+
+  static Future<TickTickConfig> loadTickTickConfig() async {
+    try {
+      final file = await _settingsFile();
+      if (file == null || !await file.exists()) return const TickTickConfig();
+      final map = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+      return TickTickConfig.fromJson(map['ticktick'] as Map<String, dynamic>?);
+    } catch (_) {
+      return const TickTickConfig();
+    }
+  }
+
+  static Future<void> saveTickTickConfig(TickTickConfig config) async {
+    try {
+      final file = await _settingsFile();
+      if (file == null) return;
+      Map<String, dynamic> map = {};
+      if (await file.exists()) {
+        try {
+          map = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+        } catch (_) {}
+      }
+      map['ticktick'] = config.toJson();
       await file.writeAsString(jsonEncode(map));
     } catch (_) {}
   }
