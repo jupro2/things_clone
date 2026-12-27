@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:things_clone/core/theme/things_theme.dart';
 import 'package:things_clone/core/utils/date_utils.dart';
 import 'package:things_clone/core/utils/natural_date_parser.dart';
+import 'package:things_clone/ui/widgets/things_mini_calendar.dart';
 
 /// Result wrapper so null return means dismissed, while `deadline: null` clears the deadline.
 class DeadlinePickerResult {
@@ -230,36 +231,32 @@ class _DeadlinePickerSheetState extends State<_DeadlinePickerSheet> {
             ],
 
             const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
+            Row(
               children: [
-                ActionChip(
-                  label: const Text('今天'),
-                  onPressed: () => _submit(today),
+                _QuickPresetPill(label: '今天', onTap: () => _submit(today)),
+                const SizedBox(width: 6),
+                _QuickPresetPill(
+                  label: '明天',
+                  onTap: () => _submit(today.add(const Duration(days: 1))),
                 ),
-                ActionChip(
-                  label: const Text('明天'),
-                  onPressed: () => _submit(today.add(const Duration(days: 1))),
+                const SizedBox(width: 6),
+                _QuickPresetPill(
+                  label: '3天后',
+                  onTap: () => _submit(today.add(const Duration(days: 3))),
                 ),
-                ActionChip(
-                  label: const Text('3天后'),
-                  onPressed: () => _submit(today.add(const Duration(days: 3))),
-                ),
-                ActionChip(
-                  label: const Text('本月底'),
-                  onPressed: () =>
+                const SizedBox(width: 6),
+                _QuickPresetPill(
+                  label: '本月底',
+                  onTap: () =>
                       _submit(DateTime(today.year, today.month + 1, 0)),
                 ),
               ],
             ),
-            CalendarDatePicker(
-              key: ValueKey(
-                '${_selected.year}_${_selected.month}_${_selected.day}',
-              ),
-              initialDate: _selected,
-              firstDate: DateTime(2020),
-              lastDate: DateTime(2100),
-              onDateChanged: (d) => setState(() => _selected = d),
+            const SizedBox(height: 12),
+            ThingsMiniCalendar(
+              selectedDate: _selected,
+              accentColor: ThingsColors.deadlineRed,
+              onDateSelected: (d) => setState(() => _selected = d),
             ),
             const SizedBox(height: 8),
             SizedBox(
@@ -283,6 +280,39 @@ class _DeadlinePickerSheetState extends State<_DeadlinePickerSheet> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickPresetPill extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+
+  const _QuickPresetPill({required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ThingsPalette.of(context);
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          decoration: BoxDecoration(
+            color: palette.pillBg,
+            borderRadius: BorderRadius.circular(9),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: palette.textPrimary,
+            ),
+          ),
         ),
       ),
     );

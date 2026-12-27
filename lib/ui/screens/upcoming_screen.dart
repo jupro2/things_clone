@@ -28,9 +28,25 @@ class UpcomingScreen extends ConsumerStatefulWidget {
 
 class _UpcomingScreenState extends ConsumerState<UpcomingScreen> {
   final ScrollController _scrollController = ScrollController();
+  bool _showCompactTitle = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final show = _scrollController.offset > 44;
+    if (show != _showCompactTitle) {
+      setState(() => _showCompactTitle = show);
+    }
+  }
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
   }
@@ -80,6 +96,30 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen> {
               Navigator.of(context).pop();
             },
           ),
+          title: AnimatedOpacity(
+            opacity: _showCompactTitle ? 1.0 : 0.0,
+            duration: const Duration(milliseconds: 160),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const ThingsSmartListIcon(
+                  type: SmartListType.upcoming,
+                  size: 19,
+                ),
+                const SizedBox(width: 7),
+                Text(
+                  '计划',
+                  style: ThingsTypography.compactTitle(palette.textPrimary),
+                ),
+              ],
+            ),
+          ),
+          bottom: _showCompactTitle
+              ? PreferredSize(
+                  preferredSize: const Size.fromHeight(0.7),
+                  child: Divider(height: 0.7, color: palette.divider),
+                )
+              : null,
         ),
         floatingActionButton: QuickAddFab(
           enableMagicDrag: true,
@@ -105,12 +145,7 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen> {
                       const SizedBox(width: 10),
                       Text(
                         '计划',
-                        style: TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.5,
-                          color: palette.textPrimary,
-                        ),
+                        style: ThingsTypography.largeTitle(palette.textPrimary),
                       ),
                     ],
                   ),
@@ -193,7 +228,8 @@ class _UpcomingDayBlock extends StatelessWidget {
                 '${date.day}',
                 style: TextStyle(
                   fontSize: 21,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                   color: palette.textPrimary,
                 ),
               ),

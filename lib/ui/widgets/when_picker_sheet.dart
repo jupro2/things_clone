@@ -6,6 +6,7 @@ import 'package:things_clone/core/theme/things_theme.dart';
 import 'package:things_clone/core/utils/date_utils.dart';
 import 'package:things_clone/core/utils/natural_date_parser.dart';
 import 'package:things_clone/data/database/app_database.dart';
+import 'package:things_clone/ui/widgets/things_mini_calendar.dart';
 
 class WhenPickerResult {
   final ScheduleType scheduleType;
@@ -399,15 +400,12 @@ class _WhenPickerSheetState extends State<_WhenPickerSheet> {
 
             const Divider(height: 12),
 
-            // Mini Calendar (keyed by month so natural-language jumps focus immediately)
-            CalendarDatePicker(
-              key: ValueKey('${_selectedDate.year}_${_selectedDate.month}_${_selectedDate.day}'),
-              initialDate: _selectedDate.isBefore(DateTime(2020))
+            // Authentic Things 3 minimalist flat mini calendar
+            ThingsMiniCalendar(
+              selectedDate: _selectedDate.isBefore(DateTime(2020))
                   ? today
                   : _selectedDate,
-              firstDate: DateTime(2020),
-              lastDate: DateTime(2100),
-              onDateChanged: (date) {
+              onDateSelected: (date) {
                 setState(() => _selectedDate = date);
               },
             ),

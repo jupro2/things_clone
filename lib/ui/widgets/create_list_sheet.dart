@@ -94,21 +94,49 @@ class _CreateListSheetState extends ConsumerState<_CreateListSheet> {
             if (widget.preselectedAreaId == null)
               SizedBox(
                 width: double.infinity,
-                child: SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(
-                      value: false,
-                      icon: ProjectPieChart(progress: 0.35, size: 16),
-                      label: Text('新建项目'),
+                child: CupertinoSlidingSegmentedControl<bool>(
+                  backgroundColor: palette.pillBg,
+                  thumbColor: palette.cardBg,
+                  groupValue: _isArea,
+                  children: const {
+                    false: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 7),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          ProjectPieChart(progress: 0.35, size: 15),
+                          SizedBox(width: 6),
+                          Text(
+                            '新建项目',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    ButtonSegment(
-                      value: true,
-                      icon: AreaBoxIcon(size: 16),
-                      label: Text('新建领域'),
+                    true: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 7),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          AreaBoxIcon(size: 15),
+                          SizedBox(width: 6),
+                          Text(
+                            '新建领域',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
-                  selected: {_isArea},
-                  onSelectionChanged: (s) => setState(() => _isArea = s.first),
+                  },
+                  onValueChanged: (v) {
+                    if (v != null) setState(() => _isArea = v);
+                  },
                 ),
               ),
             const SizedBox(height: 16),

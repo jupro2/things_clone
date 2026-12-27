@@ -148,12 +148,7 @@ class AreaScreen extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         awp.area.title,
-                        style: TextStyle(
-                          fontSize: 27,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.5,
-                          color: palette.textPrimary,
-                        ),
+                        style: ThingsTypography.largeTitle(palette.textPrimary),
                       ),
                     ),
                   ],

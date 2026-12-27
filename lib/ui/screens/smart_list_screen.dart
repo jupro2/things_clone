@@ -32,9 +32,25 @@ class SmartListScreen extends ConsumerStatefulWidget {
 
 class _SmartListScreenState extends ConsumerState<SmartListScreen> {
   final ScrollController _scrollController = ScrollController();
+  bool _showCompactTitle = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final show = _scrollController.offset > 44;
+    if (show != _showCompactTitle) {
+      setState(() => _showCompactTitle = show);
+    }
+  }
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
   }
@@ -158,7 +174,29 @@ class _SmartListScreenState extends ConsumerState<SmartListScreen> {
             title: multiSelect.active
                 ? Text(
                     '已选 ${multiSelect.selectedIds.length} 项',
-                    style: const TextStyle(fontSize: 17),
+                    style: ThingsTypography.compactTitle(palette.textPrimary),
+                  )
+                : AnimatedOpacity(
+                    opacity: _showCompactTitle ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 160),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ThingsSmartListIcon(type: type, size: 19),
+                        const SizedBox(width: 7),
+                        Text(
+                          ThingsSmartListIcon.titleFor(type),
+                          style: ThingsTypography.compactTitle(
+                            palette.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+            bottom: _showCompactTitle
+                ? PreferredSize(
+                    preferredSize: const Size.fromHeight(0.7),
+                    child: Divider(height: 0.7, color: palette.divider),
                   )
                 : null,
             actions: [
@@ -238,19 +276,14 @@ class _SmartListScreenState extends ConsumerState<SmartListScreen> {
 
   Widget _buildHeader(ThingsPalette palette) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 4, 18, 10),
+      padding: const EdgeInsets.fromLTRB(18, 4, 18, 12),
       child: Row(
         children: [
-          ThingsSmartListIcon(type: widget.type, size: 28),
+          ThingsSmartListIcon(type: widget.type, size: 26),
           const SizedBox(width: 10),
           Text(
             ThingsSmartListIcon.titleFor(widget.type),
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.5,
-              color: palette.textPrimary,
-            ),
+            style: ThingsTypography.largeTitle(palette.textPrimary),
           ),
         ],
       ),

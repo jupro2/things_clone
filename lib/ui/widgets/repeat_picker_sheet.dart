@@ -110,23 +110,37 @@ class _RepeatPickerSheetState extends State<_RepeatPickerSheet> {
             ),
             const SizedBox(height: 14),
 
-            // Mode selector (Things 3 signature Regularly vs After Completion)
+            // Mode selector (iOS-style sliding segmented control)
             SizedBox(
               width: double.infinity,
-              child: SegmentedButton<RecurrenceMode>(
-                segments: const [
-                  ButtonSegment(
-                    value: RecurrenceMode.regularly,
-                    label: Text('按计划定期'),
+              child: CupertinoSlidingSegmentedControl<RecurrenceMode>(
+                backgroundColor: palette.pillBg,
+                thumbColor: palette.cardBg,
+                groupValue: _mode,
+                children: const {
+                  RecurrenceMode.regularly: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 7),
+                    child: Text(
+                      '按计划定期',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
                   ),
-                  ButtonSegment(
-                    value: RecurrenceMode.afterCompletion,
-                    label: Text('完成后间隔'),
+                  RecurrenceMode.afterCompletion: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 7),
+                    child: Text(
+                      '完成后间隔',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
                   ),
-                ],
-                selected: {_mode},
-                onSelectionChanged: (set) {
-                  setState(() => _mode = set.first);
+                },
+                onValueChanged: (v) {
+                  if (v != null) setState(() => _mode = v);
                 },
               ),
             ),

@@ -42,11 +42,13 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
   bool _initializedText = false;
   bool _editingNotes = false;
   bool _showLogged = false;
+  bool _showCompactTitle = false;
   Timer? _debounce;
 
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     _notesFocus.addListener(() {
       if (!_notesFocus.hasFocus && mounted) {
         setState(() {
@@ -56,9 +58,18 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     });
   }
 
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final show = _scrollController.offset > 44;
+    if (show != _showCompactTitle) {
+      setState(() => _showCompactTitle = show);
+    }
+  }
+
   @override
   void dispose() {
     _debounce?.cancel();
+    _scrollController.removeListener(_onScroll);
     _titleController.dispose();
     _notesController.dispose();
     _notesFocus.dispose();
@@ -236,7 +247,36 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
           title: multiSelect.active
               ? Text(
                   '已选 ${multiSelect.selectedIds.length} 项',
-                  style: const TextStyle(fontSize: 17),
+                  style: ThingsTypography.compactTitle(palette.textPrimary),
+                )
+              : AnimatedOpacity(
+                  opacity: _showCompactTitle ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 160),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ProjectPieChart(
+                        progress: projectStats.progress,
+                        size: 18,
+                        isSomeday: project.scheduleType == ScheduleType.someday,
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          project.title,
+                          overflow: TextOverflow.ellipsis,
+                          style: ThingsTypography.compactTitle(
+                            palette.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+          bottom: _showCompactTitle
+              ? PreferredSize(
+                  preferredSize: const Size.fromHeight(0.7),
+                  child: Divider(height: 0.7, color: palette.divider),
                 )
               : null,
           actions: [
@@ -383,12 +423,8 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                     child: TextField(
                       controller: _titleController,
                       onChanged: (_) => _scheduleSave(project),
-                      style: TextStyle(
-                        fontSize: 25,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.4,
-                        color: palette.textPrimary,
-                      ),
+                      style: ThingsTypography.largeTitle(palette.textPrimary)
+                          .copyWith(fontSize: 25),
                       decoration: const InputDecoration(
                         isCollapsed: true,
                         border: InputBorder.none,
@@ -714,11 +750,7 @@ class _HeadingHeader extends StatelessWidget {
                   onTap: onRename,
                   child: Text(
                     heading.title,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: palette.headingBlue,
-                    ),
+                    style: ThingsTypography.sectionHeading(palette.headingBlue),
                   ),
                 ),
               ),

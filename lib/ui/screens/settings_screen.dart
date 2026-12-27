@@ -264,28 +264,47 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 padding: const EdgeInsets.all(14),
                 child: SizedBox(
                   width: double.infinity,
-                  child: SegmentedButton<ThemeMode>(
-                    segments: const [
-                      ButtonSegment(
-                        value: ThemeMode.light,
-                        icon: Icon(CupertinoIcons.sun_max, size: 16),
-                        label: Text('浅色'),
+                  child: CupertinoSlidingSegmentedControl<ThemeMode>(
+                    backgroundColor: palette.pillBg,
+                    thumbColor: palette.cardBg,
+                    groupValue: themeMode,
+                    children: const {
+                      ThemeMode.light: Padding(
+                        padding: EdgeInsets.symmetric(vertical: 7),
+                        child: Text(
+                          '浅色',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
                       ),
-                      ButtonSegment(
-                        value: ThemeMode.dark,
-                        icon: Icon(CupertinoIcons.moon, size: 16),
-                        label: Text('深色'),
+                      ThemeMode.dark: Padding(
+                        padding: EdgeInsets.symmetric(vertical: 7),
+                        child: Text(
+                          '深色',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
                       ),
-                      ButtonSegment(
-                        value: ThemeMode.system,
-                        icon: Icon(CupertinoIcons.device_phone_portrait,
-                            size: 16),
-                        label: Text('跟随系统'),
+                      ThemeMode.system: Padding(
+                        padding: EdgeInsets.symmetric(vertical: 7),
+                        child: Text(
+                          '跟随系统',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
                       ),
-                    ],
-                    selected: {themeMode},
-                    onSelectionChanged: (s) =>
-                        ref.read(themeModeProvider.notifier).setMode(s.first),
+                    },
+                    onValueChanged: (m) {
+                      if (m != null) {
+                        ref.read(themeModeProvider.notifier).setMode(m);
+                      }
+                    },
                   ),
                 ),
               ),
@@ -467,11 +486,8 @@ class _SettingsCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: palette.cardBg,
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(
-          color: palette.divider.withValues(alpha: 0.65),
-          width: 0.6,
-        ),
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: palette.homeGroupShadow,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(children: children),

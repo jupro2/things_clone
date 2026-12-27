@@ -253,12 +253,11 @@ class _CollapsedTodoRowState extends ConsumerState<_CollapsedTodoRow>
                         Expanded(
                           child: AnimatedDefaultTextStyle(
                             duration: const Duration(milliseconds: 180),
-                            style: TextStyle(
-                              fontSize: 15.5,
-                              height: 1.28,
-                              color: (visuallyCompleted || item.isCanceled)
+                            style: ThingsTypography.todoTitle(
+                              (visuallyCompleted || item.isCanceled)
                                   ? palette.textMuted
                                   : palette.textPrimary,
+                            ).copyWith(
                               decoration:
                                   (item.isCanceled || _pendingComplete)
                                       ? TextDecoration.lineThrough
@@ -310,9 +309,9 @@ class _CollapsedTodoRowState extends ConsumerState<_CollapsedTodoRow>
                                 const SizedBox(width: 2),
                                 Text(
                                   '${item.completedChecklistCount}/${item.checklist.length}',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    color: palette.textMuted,
+                                  style: ThingsTypography.numericBadge(
+                                    palette.textMuted,
+                                    size: 11.5,
                                   ),
                                 ),
                               ],

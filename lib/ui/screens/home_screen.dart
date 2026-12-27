@@ -317,11 +317,8 @@ class _ThingsCardGroup extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: palette.cardBg,
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(
-          color: palette.divider.withValues(alpha: 0.65),
-          width: 0.6,
-        ),
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: palette.homeGroupShadow,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -330,7 +327,7 @@ class _ThingsCardGroup extends StatelessWidget {
             children[i],
             if (i < children.length - 1)
               Padding(
-                padding: const EdgeInsets.only(left: 48),
+                padding: const EdgeInsets.only(left: 50),
                 child: Divider(height: 0.6, color: palette.divider),
               ),
           ],
@@ -372,8 +369,9 @@ class _HomeRow extends StatelessWidget {
               child: Text(
                 title,
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: 15.5,
                   fontWeight: FontWeight.w500,
+                  letterSpacing: -0.1,
                   color: palette.textPrimary,
                 ),
                 overflow: TextOverflow.ellipsis,
@@ -382,27 +380,25 @@ class _HomeRow extends StatelessWidget {
             if (urgentCount > 0)
               Container(
                 margin: const EdgeInsets.only(right: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 1.5),
                 decoration: BoxDecoration(
                   color: ThingsColors.deadlineRed,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   '$urgentCount',
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
+                  style: ThingsTypography.numericBadge(
+                    Colors.white,
+                    size: 11.5,
+                  ).copyWith(fontWeight: FontWeight.w600),
                 ),
               ),
             if (count > 0)
               Text(
                 '$count',
-                style: TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w500,
-                  color: palette.textSecondary,
+                style: ThingsTypography.numericBadge(
+                  palette.textSecondary,
+                  size: 14,
                 ),
               ),
           ],
@@ -438,8 +434,9 @@ class _AreaHeaderRow extends StatelessWidget {
               child: Text(
                 awp.area.title,
                 style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.1,
                   color: palette.textPrimary,
                 ),
                 overflow: TextOverflow.ellipsis,
@@ -450,9 +447,9 @@ class _AreaHeaderRow extends StatelessWidget {
                 padding: const EdgeInsets.only(right: 4),
                 child: Text(
                   '${awp.directActiveTodoCount}',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    color: palette.textMuted,
+                  style: ThingsTypography.numericBadge(
+                    palette.textMuted,
+                    size: 13.5,
                   ),
                 ),
               ),
