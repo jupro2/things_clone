@@ -339,17 +339,20 @@ class _ThingsCardGroup extends StatelessWidget {
         boxShadow: palette.homeGroupShadow,
       ),
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (int i = 0; i < children.length; i++) ...[
-            children[i],
-            if (i < children.length - 1)
-              Padding(
-                padding: const EdgeInsets.only(left: 50),
-                child: Divider(height: 0.6, color: palette.divider),
-              ),
+      child: Material(
+        color: Colors.transparent,
+        child: Column(
+          children: [
+            for (int i = 0; i < children.length; i++) ...[
+              children[i],
+              if (i < children.length - 1)
+                Padding(
+                  padding: const EdgeInsets.only(left: 50),
+                  child: Divider(height: 0.6, color: palette.divider),
+                ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

@@ -162,6 +162,29 @@ class TodoActionsController {
     return id;
   }
 
+  Future<void> _refreshScheduledReminderIfAny(String todoId) async {
+    final todo = await db.getTodoById(todoId);
+    if (todo == null ||
+        todo.deletedAt != null ||
+        todo.status != ItemStatus.active ||
+        todo.scheduleType != ScheduleType.scheduled ||
+        todo.reminderTime == null) {
+      await notifications.cancelTodoReminder(todoId);
+      return;
+    }
+    if (todo.reminderTime!.isAfter(DateTime.now())) {
+      final checklist = await db.getChecklistForTodo(todoId);
+      await notifications.scheduleTodoReminder(
+        todoId: todoId,
+        title: todo.title,
+        body: todo.notes,
+        reminderTime: todo.reminderTime!,
+        checklist: checklist,
+        deadline: todo.deadline,
+      );
+    }
+  }
+
   Future<void> updateTodoText(
     String todoId, {
     String? title,
@@ -175,6 +198,7 @@ class TodoActionsController {
         updatedAt: Value(DateTime.now()),
       ),
     );
+    await _refreshScheduledReminderIfAny(todoId);
     _syncTodoBackground(todoId);
   }
 
@@ -210,16 +234,48 @@ class TodoActionsController {
     );
 
     if (scheduleType == ScheduleType.scheduled && effectiveReminder != null) {
+      final checklist = await db.getChecklistForTodo(todoId);
       await notifications.scheduleTodoReminder(
         todoId: todoId,
         title: existing?.title.isNotEmpty == true ? existing!.title : '待办提醒',
         body: existing?.notes,
         reminderTime: effectiveReminder,
+        checklist: checklist,
+        deadline: existing?.deadline,
       );
     } else {
       await notifications.cancelTodoReminder(todoId);
     }
     _syncTodoBackground(todoId);
+  }
+
+  Future<void> snoozeTodoMinutes(String todoId, int minutes) async {
+    final existing = await db.getTodoById(todoId);
+    if (existing == null) return;
+    final nextReminder = DateTime.now().add(Duration(minutes: minutes));
+    await setTodoSchedule(
+      todoId,
+      scheduleType: ScheduleType.scheduled,
+      startDate: ThingsDateUtils.dateOnly(nextReminder),
+      isEvening: existing.isEvening,
+      reminderTime: nextReminder,
+    );
+  }
+
+  Future<void> snoozeTodoToTomorrow(String todoId) async {
+    final existing = await db.getTodoById(todoId);
+    if (existing == null) return;
+    final tmr = ThingsDateUtils.tomorrow();
+    final hour = existing.reminderTime?.hour ?? 9;
+    final minute = existing.reminderTime?.minute ?? 0;
+    final nextReminder = DateTime(tmr.year, tmr.month, tmr.day, hour, minute);
+    await setTodoSchedule(
+      todoId,
+      scheduleType: ScheduleType.scheduled,
+      startDate: tmr,
+      isEvening: false,
+      reminderTime: nextReminder,
+    );
   }
 
   Future<void> setTodoDeadline(String todoId, DateTime? deadline) async {
@@ -450,6 +506,7 @@ class TodoActionsController {
         updatedAt: Value(DateTime.now()),
       ),
     );
+    await _refreshScheduledReminderIfAny(todoId);
   }
 
   Future<void> permanentlyDeleteTodo(String todoId) =>
@@ -531,6 +588,7 @@ class TodoActionsController {
       createdAt: now,
       updatedAt: now,
     ));
+    await _refreshScheduledReminderIfAny(todoId);
     _syncTodoBackground(todoId);
     return id;
   }
@@ -543,10 +601,15 @@ class TodoActionsController {
         updatedAt: Value(DateTime.now()),
       ),
     );
+    await _refreshScheduledReminderIfAny(item.todoId);
     _syncTodoBackground(item.todoId);
   }
 
-  Future<void> updateChecklistItemTitle(String id, String title) async {
+  Future<void> updateChecklistItemTitle(
+    String id,
+    String title, {
+    String? todoId,
+  }) async {
     await db.updateChecklistItemFields(
       id,
       ChecklistItemsCompanion(
@@ -554,9 +617,19 @@ class TodoActionsController {
         updatedAt: Value(DateTime.now()),
       ),
     );
+    if (todoId != null) {
+      await _refreshScheduledReminderIfAny(todoId);
+      _syncTodoBackground(todoId);
+    }
   }
 
-  Future<void> deleteChecklistItem(String id) => db.deleteChecklistItem(id);
+  Future<void> deleteChecklistItem(String id, {String? todoId}) async {
+    await db.deleteChecklistItem(id);
+    if (todoId != null) {
+      await _refreshScheduledReminderIfAny(todoId);
+      _syncTodoBackground(todoId);
+    }
+  }
 
   // ==================== Tag Actions ====================
 

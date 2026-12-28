@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="quick_add"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_add"
+        android:shortcutShortLabel="@string/shortcut_new_todo_short"
+        android:shortcutLongLabel="@string/shortcut_new_todo_long">
+        <intent
+            android:action="com.local.things_clone.QUICK_ADD"
+            android:targetPackage="com.local.things_clone"
+            android:targetClass="com.local.things_clone.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="open_today"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_today"
+        android:shortcutShortLabel="@string/shortcut_today_short"
+        android:shortcutLongLabel="@string/shortcut_today_long">
+        <intent
+            android:action="com.local.things_clone.OPEN_TODAY"
+            android:targetPackage="com.local.things_clone"
+            android:targetClass="com.local.things_clone.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="quick_find"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_search"
+        android:shortcutShortLabel="@string/shortcut_search_short"
+        android:shortcutLongLabel="@string/shortcut_search_long">
+        <intent
+            android:action="com.local.things_clone.QUICK_FIND"
+            android:targetPackage="com.local.things_clone"
+            android:targetClass="com.local.things_clone.MainActivity" />
+    </shortcut>
+</shortcuts>

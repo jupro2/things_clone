@@ -21,6 +21,8 @@ import 'package:things_clone/ui/widgets/when_picker_sheet.dart';
 /// Returns the created todo ID if saved, or null if dismissed.
 Future<String?> showQuickEntryTodoModal(
   BuildContext context, {
+  String initialTitle = '',
+  String initialNotes = '',
   ScheduleType initialSchedule = ScheduleType.inbox,
   DateTime? initialStartDate,
   bool initialIsEvening = false,
@@ -37,6 +39,8 @@ Future<String?> showQuickEntryTodoModal(
     transitionDuration: const Duration(milliseconds: 220),
     pageBuilder: (dialogContext, animation, secondaryAnimation) {
       return _QuickEntryTodoDialog(
+        initialTitle: initialTitle,
+        initialNotes: initialNotes,
         initialSchedule: initialSchedule,
         initialStartDate: initialStartDate,
         initialIsEvening: initialIsEvening,
@@ -70,6 +74,8 @@ Future<String?> showQuickEntryTodoModal(
 }
 
 class _QuickEntryTodoDialog extends ConsumerStatefulWidget {
+  final String initialTitle;
+  final String initialNotes;
   final ScheduleType initialSchedule;
   final DateTime? initialStartDate;
   final bool initialIsEvening;
@@ -79,6 +85,8 @@ class _QuickEntryTodoDialog extends ConsumerStatefulWidget {
   final bool insertAtTop;
 
   const _QuickEntryTodoDialog({
+    this.initialTitle = '',
+    this.initialNotes = '',
     required this.initialSchedule,
     this.initialStartDate,
     this.initialIsEvening = false,
@@ -121,6 +129,11 @@ class _QuickEntryTodoDialogState extends ConsumerState<_QuickEntryTodoDialog> {
   @override
   void initState() {
     super.initState();
+    _titleController.text = widget.initialTitle;
+    _notesController.text = widget.initialNotes;
+    if (widget.initialTitle.isNotEmpty) {
+      _titleDateSuggestion = NaturalDateParser.parse(widget.initialTitle);
+    }
     _scheduleType = widget.initialSchedule;
     _startDate = widget.initialStartDate != null
         ? ThingsDateUtils.dateOnly(widget.initialStartDate!)

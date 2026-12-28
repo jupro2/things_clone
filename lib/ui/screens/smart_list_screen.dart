@@ -178,10 +178,18 @@ class _SmartListScreenState extends ConsumerState<SmartListScreen> {
       _ => const <String>[],
     };
 
+    final hasExpanded = ref.watch(expandedTodoIdProvider) != null;
+
     return PopScope(
-      onPopInvokedWithResult: (_, _) {
-        ref.read(multiSelectProvider.notifier).exit();
-        ref.read(expandedTodoIdProvider.notifier).collapse();
+      canPop: !multiSelect.active && !hasExpanded,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (multiSelect.active) {
+          ref.read(multiSelectProvider.notifier).exit();
+        } else if (hasExpanded) {
+          FocusScope.of(context).unfocus();
+          ref.read(expandedTodoIdProvider.notifier).collapse();
+        }
       },
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,

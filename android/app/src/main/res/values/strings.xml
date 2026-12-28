@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Things</string>
+    <string name="shortcut_new_todo_short">新建待办</string>
+    <string name="shortcut_new_todo_long">快速新建待办事项</string>
+    <string name="shortcut_today_short">今天</string>
+    <string name="shortcut_today_long">打开今天待办清单</string>
+    <string name="shortcut_search_short">快速查找</string>
+    <string name="shortcut_search_long">全局快速查找</string>
+    <string name="process_text_add_todo">添加到 Things</string>
+    <string name="widget_today_desc">在桌面查看 Things「今天」待办并一键新建</string>
+</resources>

@@ -124,17 +124,89 @@ class _WhenPickerSheetState extends State<_WhenPickerSheet> {
   }
 
   Future<void> _pickReminderTime() async {
-    final picked = await showTimePicker(
+    final initial = _reminderTimeOfDay ?? const TimeOfDay(hour: 9, minute: 0);
+    TimeOfDay temp = initial;
+    final picked = await showModalBottomSheet<TimeOfDay>(
       context: context,
-      initialTime: _reminderTimeOfDay ?? const TimeOfDay(hour: 9, minute: 0),
+      builder: (ctx) {
+        final palette = ThingsPalette.of(ctx);
+        final initDt = DateTime(2026, 1, 1, initial.hour, initial.minute);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      child: Text(
+                        '取消',
+                        style: TextStyle(color: palette.textSecondary),
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '滚轮设定提醒时间',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: palette.textPrimary,
+                      ),
+                    ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () => Navigator.of(ctx).pop(temp),
+                      child: const Text(
+                        '确定',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(
+                  height: 190,
+                  child: CupertinoDatePicker(
+                    mode: CupertinoDatePickerMode.time,
+                    use24hFormat: true,
+                    initialDateTime: initDt,
+                    onDateTimeChanged: (dt) {
+                      temp = TimeOfDay(hour: dt.hour, minute: dt.minute);
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
     if (picked != null) {
+      HapticFeedback.selectionClick();
       setState(() {
         _reminderTimeOfDay = picked;
         _reminderCleared = false;
       });
     }
   }
+
+  void _selectQuickTimePreset(TimeOfDay tod) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (_reminderTimeOfDay?.hour == tod.hour &&
+          _reminderTimeOfDay?.minute == tod.minute) {
+        _reminderTimeOfDay = null;
+        _reminderCleared = true;
+      } else {
+        _reminderTimeOfDay = tod;
+        _reminderCleared = false;
+      }
+    });
+  }
+
+  String _formatTod24(TimeOfDay tod) =>
+      '${tod.hour.toString().padLeft(2, '0')}:${tod.minute.toString().padLeft(2, '0')}';
 
   void _submitDate(DateTime date, {bool isEvening = false}) {
     Navigator.of(context).pop(
@@ -355,11 +427,13 @@ class _WhenPickerSheetState extends State<_WhenPickerSheet> {
 
             const Divider(height: 20),
 
-            // Reminder time row
+            // Reminder time row + 1-tap quick preset pills
             Row(
               children: [
                 Icon(
-                  CupertinoIcons.bell,
+                  _reminderTimeOfDay != null
+                      ? CupertinoIcons.bell_fill
+                      : CupertinoIcons.bell,
                   size: 19,
                   color: _reminderTimeOfDay != null
                       ? ThingsColors.primaryBlue
@@ -368,8 +442,8 @@ class _WhenPickerSheetState extends State<_WhenPickerSheet> {
                 const SizedBox(width: 10),
                 Text(
                   _reminderTimeOfDay != null
-                      ? '提醒时间 ${_reminderTimeOfDay!.format(context)}'
-                      : '添加提醒时间',
+                      ? '提醒时间 ${_formatTod24(_reminderTimeOfDay!)}'
+                      : '添加准点提醒',
                   style: TextStyle(
                     fontSize: 14.5,
                     color: _reminderTimeOfDay != null
@@ -377,12 +451,13 @@ class _WhenPickerSheetState extends State<_WhenPickerSheet> {
                         : palette.textPrimary,
                     fontWeight: _reminderTimeOfDay != null
                         ? FontWeight.w600
-                        : FontWeight.w400,
+                        : FontWeight.w500,
                   ),
                 ),
                 const Spacer(),
                 if (_reminderTimeOfDay != null)
                   IconButton(
+                    visualDensity: VisualDensity.compact,
                     icon: Icon(Icons.close, size: 18, color: palette.textMuted),
                     onPressed: () {
                       setState(() {
@@ -393,10 +468,50 @@ class _WhenPickerSheetState extends State<_WhenPickerSheet> {
                   ),
                 TextButton(
                   onPressed: _pickReminderTime,
-                  child: Text(_reminderTimeOfDay != null ? '修改' : '选择时间'),
+                  child: Text(_reminderTimeOfDay != null ? '滚轮修改' : '自定义滚轮'),
                 ),
               ],
             ),
+            const SizedBox(height: 4),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final preset in const <TimeOfDay>[
+                    TimeOfDay(hour: 9, minute: 0),
+                    TimeOfDay(hour: 12, minute: 0),
+                    TimeOfDay(hour: 15, minute: 0),
+                    TimeOfDay(hour: 18, minute: 0),
+                    TimeOfDay(hour: 20, minute: 30),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 7),
+                      child: _QuickTimePill(
+                        label: _formatTod24(preset),
+                        selected: _reminderTimeOfDay?.hour == preset.hour &&
+                            _reminderTimeOfDay?.minute == preset.minute,
+                        onTap: () => _selectQuickTimePreset(preset),
+                      ),
+                    ),
+                  _QuickTimePill(
+                    label: '+1小时',
+                    selected: false,
+                    onTap: () {
+                      final plusOne =
+                          DateTime.now().add(const Duration(hours: 1));
+                      HapticFeedback.selectionClick();
+                      setState(() {
+                        _selectedDate = ThingsDateUtils.dateOnly(plusOne);
+                        _reminderTimeOfDay =
+                            TimeOfDay(hour: plusOne.hour, minute: plusOne.minute);
+                        _reminderCleared = false;
+                      });
+                    },
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
 
             const Divider(height: 12),
 
@@ -432,6 +547,42 @@ class _WhenPickerSheetState extends State<_WhenPickerSheet> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickTimePill extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _QuickTimePill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ThingsPalette.of(context);
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? ThingsColors.primaryBlue : palette.pillBg,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: selected ? Colors.white : palette.textPrimary,
+          ),
         ),
       ),
     );

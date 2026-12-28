@@ -81,8 +81,16 @@ class AreaScreen extends ConsumerWidget {
     }
 
     final directTodos = ref.watch(areaDirectTodosProvider(areaId));
+    final hasExpanded = ref.watch(expandedTodoIdProvider) != null;
 
-    return GestureDetector(
+    return PopScope(
+      canPop: !hasExpanded,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        FocusScope.of(context).unfocus();
+        ref.read(expandedTodoIdProvider.notifier).collapse();
+      },
+      child: GestureDetector(
       behavior: HitTestBehavior.translucent,
       onTap: () {
         FocusScope.of(context).unfocus();
@@ -267,6 +275,7 @@ class AreaScreen extends ConsumerWidget {
           ],
         ),
         ),
+      ),
       ),
     );
   }

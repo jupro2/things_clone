@@ -3,6 +3,7 @@ import 'package:things_clone/data/database/app_database.dart';
 import 'package:things_clone/data/services/backup_service.dart';
 import 'package:things_clone/data/services/calendar_service.dart';
 import 'package:things_clone/data/services/notification_service.dart';
+import 'package:things_clone/data/services/platform_bridge_service.dart';
 import 'package:things_clone/data/services/seed_service.dart';
 
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
@@ -11,8 +12,14 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
   return db;
 });
 
+final platformBridgeProvider = Provider<PlatformBridgeService>((ref) {
+  return PlatformBridgeService();
+});
+
 final notificationServiceProvider = Provider<NotificationService>((ref) {
-  return NotificationService();
+  return NotificationService(
+    platformBridge: ref.watch(platformBridgeProvider),
+  );
 });
 
 final calendarServiceProvider = Provider<CalendarService>((ref) {

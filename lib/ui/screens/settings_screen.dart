@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:things_clone/core/theme/things_theme.dart';
+import 'package:things_clone/data/services/platform_bridge_service.dart';
 import 'package:things_clone/providers/actions_provider.dart';
 import 'package:things_clone/providers/database_provider.dart';
 import 'package:things_clone/providers/ticktick_providers.dart';
@@ -24,8 +25,101 @@ class SettingsScreen extends ConsumerStatefulWidget {
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+class _SettingsScreenState extends ConsumerState<SettingsScreen>
+    with WidgetsBindingObserver {
   bool _busy = false;
+  ReminderDiagnostics _diagnostics = const ReminderDiagnostics();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refreshDiagnostics();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshDiagnostics();
+    }
+  }
+
+  Future<void> _refreshDiagnostics() async {
+    final diag =
+        await ref.read(platformBridgeProvider).getReminderDiagnostics();
+    if (mounted) {
+      setState(() => _diagnostics = diag);
+    }
+  }
+
+  Future<TimeOfDay?> _pickCupertinoTime(TimeOfDay initial) async {
+    TimeOfDay temp = initial;
+    return showModalBottomSheet<TimeOfDay>(
+      context: context,
+      builder: (ctx) {
+        final palette = ThingsPalette.of(ctx);
+        final initDt = DateTime(2026, 1, 1, initial.hour, initial.minute);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      child: Text(
+                        '取消',
+                        style: TextStyle(color: palette.textSecondary),
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '选择提醒时间',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: palette.textPrimary,
+                      ),
+                    ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () => Navigator.of(ctx).pop(temp),
+                      child: const Text(
+                        '确定',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(
+                  height: 190,
+                  child: CupertinoDatePicker(
+                    mode: CupertinoDatePickerMode.time,
+                    use24hFormat: true,
+                    initialDateTime: initDt,
+                    onDateTimeChanged: (dt) {
+                      temp = TimeOfDay(hour: dt.hour, minute: dt.minute);
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  String _fmtHm(int h, int m) =>
+      '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
 
   void _showSnack(String message) {
     if (!mounted) return;
@@ -351,6 +445,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SizedBox(height: 18),
 
+          _SectionTitle('通知与强提醒中心', palette),
+          _buildReminderCenterCard(palette),
+          const SizedBox(height: 18),
+
           _SectionTitle('日历与整理', palette),
           _SettingsCard(
             children: [
@@ -482,11 +580,299 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(height: 26),
           Center(
             child: Text(
-              'Things Local · 纯本地 SQLite 存储（已预留 UUID 同步字段）',
+              'Things Local · 纯本地 SQLite 存储（支持桌面小组件与强提醒）',
               style: TextStyle(fontSize: 12, color: palette.textMuted),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildReminderCenterCard(ThingsPalette palette) {
+    final rs = ref.watch(reminderSettingsProvider);
+    final notifier = ref.read(reminderSettingsProvider.notifier);
+    final bridge = ref.read(platformBridgeProvider);
+
+    return _SettingsCard(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 14, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    _diagnostics.allHealthy
+                        ? CupertinoIcons.checkmark_shield_fill
+                        : CupertinoIcons.exclamationmark_shield_fill,
+                    size: 19,
+                    color: _diagnostics.allHealthy
+                        ? ThingsColors.logbookGreen
+                        : ThingsColors.todayYellow,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _diagnostics.allHealthy
+                          ? '系统提醒环境健康（准点唤醒已就绪）'
+                          : '建议开启以下权限以防系统延迟或吞通知',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: palette.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _DiagStatusChip(
+                    label: '通知权限',
+                    ok: _diagnostics.notificationsEnabled,
+                    onTap: () async {
+                      await ref
+                          .read(notificationServiceProvider)
+                          .requestPermissions();
+                      await bridge.openNotificationSettings();
+                    },
+                  ),
+                  _DiagStatusChip(
+                    label: '精确闹钟',
+                    ok: _diagnostics.exactAlarmsAllowed,
+                    onTap: () => bridge.openExactAlarmSettings(),
+                  ),
+                  _DiagStatusChip(
+                    label: '省电无限制',
+                    ok: _diagnostics.ignoringBatteryOptimizations,
+                    onTap: () => bridge.requestIgnoreBatteryOptimizations(),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        Divider(height: 0.7, color: palette.divider),
+        SwitchListTile(
+          secondary: const Icon(
+            CupertinoIcons.alarm_fill,
+            color: ThingsColors.primaryBlue,
+          ),
+          title: const Text('闹钟级准点强提醒'),
+          subtitle: const Text('深度息屏下准时唤醒，横幅支持一键完成与推迟'),
+          value: rs.strongAlarmMode,
+          onChanged: (v) =>
+              notifier.updateSettings(rs.copyWith(strongAlarmMode: v)),
+        ),
+        Divider(height: 0.7, color: palette.divider),
+        SwitchListTile(
+          secondary: const Icon(
+            CupertinoIcons.sun_max_fill,
+            color: ThingsColors.todayYellow,
+          ),
+          title: Row(
+            children: [
+              const Text('早间今日简报'),
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: () async {
+                  final picked = await _pickCupertinoTime(rs.morningTime);
+                  if (picked != null) {
+                    await notifier.updateSettings(
+                      rs.copyWith(
+                        morningHour: picked.hour,
+                        morningMinute: picked.minute,
+                        morningBriefingEnabled: true,
+                      ),
+                    );
+                  }
+                },
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: palette.pillBg,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    _fmtHm(rs.morningHour, rs.morningMinute),
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: ThingsColors.primaryBlue,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          subtitle: const Text('有今日任务时自动推送简报预览'),
+          value: rs.morningBriefingEnabled,
+          onChanged: (v) =>
+              notifier.updateSettings(rs.copyWith(morningBriefingEnabled: v)),
+        ),
+        Divider(height: 0.7, color: palette.divider),
+        SwitchListTile(
+          secondary: const Icon(
+            CupertinoIcons.moon_stars_fill,
+            color: ThingsColors.eveningIndigo,
+          ),
+          title: Row(
+            children: [
+              const Text('晚间「今晚」提醒'),
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: () async {
+                  final picked = await _pickCupertinoTime(rs.eveningTime);
+                  if (picked != null) {
+                    await notifier.updateSettings(
+                      rs.copyWith(
+                        eveningHour: picked.hour,
+                        eveningMinute: picked.minute,
+                        eveningBriefingEnabled: true,
+                      ),
+                    );
+                  }
+                },
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: palette.pillBg,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    _fmtHm(rs.eveningHour, rs.eveningMinute),
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: ThingsColors.primaryBlue,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          subtitle: const Text('「今晚」分组有任务时准点提醒'),
+          value: rs.eveningBriefingEnabled,
+          onChanged: (v) =>
+              notifier.updateSettings(rs.copyWith(eveningBriefingEnabled: v)),
+        ),
+        Divider(height: 0.7, color: palette.divider),
+        SwitchListTile(
+          secondary: const Icon(
+            CupertinoIcons.flag_fill,
+            color: ThingsColors.deadlineRed,
+          ),
+          title: const Text('截止日期（红旗）预警'),
+          subtitle: const Text('截止前一天 20:00 与当天 09:00 主动提醒'),
+          value: rs.deadlineAlertEnabled,
+          onChanged: (v) =>
+              notifier.updateSettings(rs.copyWith(deadlineAlertEnabled: v)),
+        ),
+        Divider(height: 0.7, color: palette.divider),
+        SwitchListTile(
+          secondary: const Icon(
+            CupertinoIcons.pin_fill,
+            color: ThingsColors.anytimeTeal,
+          ),
+          title: const Text('今日待办常驻通知栏'),
+          subtitle: const Text('下拉手机通知栏随时查看今日剩余进度与一键新建'),
+          value: rs.persistentTodayBarEnabled,
+          onChanged: (v) => notifier
+              .updateSettings(rs.copyWith(persistentTodayBarEnabled: v)),
+        ),
+        Divider(height: 0.7, color: palette.divider),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  icon: const Icon(CupertinoIcons.bell, size: 16),
+                  label: const Text('立即测试横幅'),
+                  onPressed: () async {
+                    await ref
+                        .read(notificationServiceProvider)
+                        .sendInteractiveTestNotification();
+                    _showSnack('已发送测试通知，请查看顶部横幅或通知栏');
+                  },
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  icon: const Icon(CupertinoIcons.lock_shield, size: 16),
+                  label: const Text('5秒锁屏测试'),
+                  onPressed: () async {
+                    await ref
+                        .read(notificationServiceProvider)
+                        .sendInteractiveTestNotification(
+                          delayedFiveSeconds: true,
+                        );
+                    _showSnack('已设定 5 秒后响铃，现在可按电源键锁屏测试！');
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DiagStatusChip extends StatelessWidget {
+  final String label;
+  final bool ok;
+  final VoidCallback onTap;
+
+  const _DiagStatusChip({
+    required this.label,
+    required this.ok,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ThingsPalette.of(context);
+    final color = ok ? ThingsColors.logbookGreen : ThingsColors.deadlineRed;
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.11),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: color.withValues(alpha: 0.35)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              ok
+                  ? CupertinoIcons.checkmark_circle_fill
+                  : CupertinoIcons.exclamationmark_circle_fill,
+              size: 13.5,
+              color: color,
+            ),
+            const SizedBox(width: 5),
+            Text(
+              ok ? '$label：正常' : '$label：去开启',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: ok ? palette.textPrimary : color,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -529,7 +915,10 @@ class _SettingsCard extends StatelessWidget {
         boxShadow: palette.homeGroupShadow,
       ),
       clipBehavior: Clip.antiAlias,
-      child: Column(children: children),
+      child: Material(
+        color: Colors.transparent,
+        child: Column(children: children),
+      ),
     );
   }
 }

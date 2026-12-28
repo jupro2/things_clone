@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_bg">#FFFFFFFF</color>
+    <color name="widget_border">#141A2233</color>
+    <color name="widget_text_primary">#FF1D222B</color>
+    <color name="widget_text_secondary">#FF78808E</color>
+    <color name="widget_text_muted">#FFA5ADBA</color>
+    <color name="widget_checkbox_stroke">#FFB7C0CD</color>
+    <color name="widget_blue">#FF2B7BF6</color>
+    <color name="widget_star">#FFF6C136</color>
+    <color name="widget_red">#FFDF4755</color>
+</resources>

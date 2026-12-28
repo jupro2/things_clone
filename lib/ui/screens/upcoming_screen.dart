@@ -90,7 +90,16 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen> {
       }
     }
 
-    return GestureDetector(
+    final hasExpanded = ref.watch(expandedTodoIdProvider) != null;
+
+    return PopScope(
+      canPop: !hasExpanded,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        FocusScope.of(context).unfocus();
+        ref.read(expandedTodoIdProvider.notifier).collapse();
+      },
+      child: GestureDetector(
       behavior: HitTestBehavior.translucent,
       onTap: () {
         FocusScope.of(context).unfocus();
@@ -205,6 +214,7 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

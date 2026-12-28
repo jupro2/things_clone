@@ -509,57 +509,33 @@ class _InlineTodoCardState extends ConsumerState<InlineTodoCard>
                 child: Column(
                   children: [
                     for (final c in item.checklist)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 3),
-                        child: Row(
-                          children: [
-                            GestureDetector(
-                              onTap: () {
-                                HapticFeedback.selectionClick();
-                                ref
-                                    .read(todoActionsProvider)
-                                    .toggleChecklistItem(c);
-                              },
-                              child: Icon(
-                                c.isCompleted
-                                    ? CupertinoIcons.checkmark_circle_fill
-                                    : CupertinoIcons.circle,
-                                size: 17,
-                                color: c.isCompleted
-                                    ? ThingsColors.primaryBlue
-                                    : palette.checkboxBorder,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                c.title,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: c.isCompleted
-                                      ? palette.textMuted
-                                      : palette.textPrimary,
-                                  decoration: c.isCompleted
-                                      ? TextDecoration.lineThrough
-                                      : null,
-                                ),
-                              ),
-                            ),
-                            InkWell(
-                              onTap: () => ref
-                                  .read(todoActionsProvider)
-                                  .deleteChecklistItem(c.id),
-                              child: Padding(
-                                padding: const EdgeInsets.all(4),
-                                child: Icon(
-                                  Icons.close_rounded,
-                                  size: 15,
-                                  color: palette.textMuted,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                      _EditableChecklistRow(
+                        key: ValueKey('chk_${c.id}'),
+                        item: c,
+                        onToggle: () {
+                          HapticFeedback.selectionClick();
+                          ref
+                              .read(todoActionsProvider)
+                              .toggleChecklistItem(c);
+                        },
+                        onChangedTitle: (newTitle) {
+                          ref
+                              .read(todoActionsProvider)
+                              .updateChecklistItemTitle(
+                                c.id,
+                                newTitle,
+                                todoId: c.todoId,
+                              );
+                        },
+                        onDelete: () => ref
+                            .read(todoActionsProvider)
+                            .deleteChecklistItem(c.id, todoId: c.todoId),
+                        onSubmittedNext: () {
+                          setState(() => _showChecklistInput = true);
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (mounted) _checklistFocus.requestFocus();
+                          });
+                        },
                       ),
                     if (_showChecklistInput)
                       Row(
@@ -829,6 +805,134 @@ class _ToolbarIconButton extends StatelessWidget {
                 : palette.textSecondary,
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _EditableChecklistRow extends StatefulWidget {
+  final ChecklistItem item;
+  final VoidCallback onToggle;
+  final ValueChanged<String> onChangedTitle;
+  final VoidCallback onDelete;
+  final VoidCallback onSubmittedNext;
+
+  const _EditableChecklistRow({
+    super.key,
+    required this.item,
+    required this.onToggle,
+    required this.onChangedTitle,
+    required this.onDelete,
+    required this.onSubmittedNext,
+  });
+
+  @override
+  State<_EditableChecklistRow> createState() => _EditableChecklistRowState();
+}
+
+class _EditableChecklistRowState extends State<_EditableChecklistRow> {
+  late final TextEditingController _controller;
+  final FocusNode _focusNode = FocusNode();
+  Timer? _debounce;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.item.title);
+    _focusNode.addListener(() {
+      if (!_focusNode.hasFocus) {
+        _flush();
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant _EditableChecklistRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_focusNode.hasFocus && widget.item.title != _controller.text) {
+      _controller.text = widget.item.title;
+    }
+  }
+
+  void _flush() {
+    _debounce?.cancel();
+    final trimmed = _controller.text.trim();
+    if (trimmed.isEmpty) {
+      widget.onDelete();
+    } else if (trimmed != widget.item.title) {
+      widget.onChangedTitle(trimmed);
+    }
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    final trimmed = _controller.text.trim();
+    if (trimmed.isNotEmpty && trimmed != widget.item.title) {
+      widget.onChangedTitle(trimmed);
+    }
+    _controller.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ThingsPalette.of(context);
+    final isDone = widget.item.isCompleted;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2.5),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: widget.onToggle,
+            child: Icon(
+              isDone
+                  ? CupertinoIcons.checkmark_circle_fill
+                  : CupertinoIcons.circle,
+              size: 17,
+              color: isDone ? ThingsColors.primaryBlue : palette.checkboxBorder,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextField(
+              controller: _controller,
+              focusNode: _focusNode,
+              textInputAction: TextInputAction.next,
+              onChanged: (_) {
+                _debounce?.cancel();
+                _debounce = Timer(const Duration(milliseconds: 300), _flush);
+              },
+              onSubmitted: (_) {
+                _flush();
+                widget.onSubmittedNext();
+              },
+              style: TextStyle(
+                fontSize: 14,
+                color: isDone ? palette.textMuted : palette.textPrimary,
+                decoration: isDone ? TextDecoration.lineThrough : null,
+              ),
+              decoration: const InputDecoration(
+                isCollapsed: true,
+                contentPadding: EdgeInsets.symmetric(vertical: 3),
+                border: InputBorder.none,
+              ),
+            ),
+          ),
+          InkWell(
+            onTap: widget.onDelete,
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: Icon(
+                Icons.close_rounded,
+                size: 15,
+                color: palette.textMuted,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

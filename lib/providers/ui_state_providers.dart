@@ -185,3 +185,23 @@ final calendarRefreshTickProvider =
     NotifierProvider<CalendarRefreshTickNotifier, int>(
   CalendarRefreshTickNotifier.new,
 );
+
+/// Persisted Android reminder, briefing, deadline alert, and persistent status-bar settings.
+class ReminderSettingsNotifier extends Notifier<ReminderSettings> {
+  @override
+  ReminderSettings build() => const ReminderSettings();
+
+  Future<void> loadSaved() async {
+    state = await SettingsStorage.loadReminderSettings();
+  }
+
+  Future<void> updateSettings(ReminderSettings next) async {
+    state = next;
+    await SettingsStorage.saveReminderSettings(next);
+  }
+}
+
+final reminderSettingsProvider =
+    NotifierProvider<ReminderSettingsNotifier, ReminderSettings>(
+  ReminderSettingsNotifier.new,
+);
