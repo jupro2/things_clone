@@ -8,6 +8,7 @@ import 'package:things_clone/providers/actions_provider.dart';
 import 'package:things_clone/providers/ticktick_providers.dart';
 import 'package:things_clone/providers/todo_providers.dart';
 import 'package:things_clone/providers/ui_state_providers.dart';
+import 'package:things_clone/providers/vps_sync_providers.dart';
 import 'package:things_clone/ui/screens/area_screen.dart';
 import 'package:things_clone/ui/screens/project_screen.dart';
 import 'package:things_clone/ui/screens/settings_screen.dart';
@@ -65,6 +66,9 @@ class HomeScreen extends ConsumerWidget {
     final standaloneProjects = ref.watch(standaloneProjectsProvider);
     final areasWithProjects = ref.watch(areasWithProjectsProvider);
     final tickTickState = ref.watch(tickTickSyncProvider);
+    final vpsState = ref.watch(vpsSyncProvider);
+    final anySyncConnected = vpsState.isConnected || tickTickState.isConnected;
+    final anySyncing = vpsState.isSyncing || tickTickState.isSyncing;
 
     return Scaffold(
       backgroundColor: palette.homeBg,
@@ -113,10 +117,10 @@ class HomeScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  if (tickTickState.isConnected)
+                  if (anySyncConnected)
                     IconButton(
-                      tooltip: tickTickState.isSyncing ? '同步中...' : '同步 TickTick',
-                      icon: tickTickState.isSyncing
+                      tooltip: anySyncing ? '同步中...' : '立即同步',
+                      icon: anySyncing
                           ? const SizedBox(
                               width: 18,
                               height: 18,
@@ -130,11 +134,18 @@ class HomeScreen extends ConsumerWidget {
                               size: 20,
                               color: ThingsColors.primaryBlue,
                             ),
-                      onPressed: tickTickState.isSyncing
+                      onPressed: anySyncing
                           ? null
-                          : () => ref
-                              .read(tickTickSyncProvider.notifier)
-                              .syncNow(),
+                          : () {
+                              if (vpsState.isConnected) {
+                                ref.read(vpsSyncProvider.notifier).syncNow();
+                              }
+                              if (tickTickState.isConnected) {
+                                ref
+                                    .read(tickTickSyncProvider.notifier)
+                                    .syncNow();
+                              }
+                            },
                     ),
                   IconButton(
                     tooltip: '设置与备份',

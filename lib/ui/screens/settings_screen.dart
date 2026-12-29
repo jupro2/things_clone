@@ -16,7 +16,9 @@ import 'package:things_clone/providers/database_provider.dart';
 import 'package:things_clone/providers/ticktick_providers.dart';
 import 'package:things_clone/providers/todo_providers.dart';
 import 'package:things_clone/providers/ui_state_providers.dart';
+import 'package:things_clone/providers/vps_sync_providers.dart';
 import 'package:things_clone/ui/screens/ticktick_sync_screen.dart';
+import 'package:things_clone/ui/screens/vps_sync_screen.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -408,9 +410,41 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
           ),
           const SizedBox(height: 18),
 
-          _SectionTitle('云同步（TickTick 国际版）', palette),
+          _SectionTitle('多端云同步', palette),
           _SettingsCard(
             children: [
+              Consumer(
+                builder: (context, ref, _) {
+                  final vpsState = ref.watch(vpsSyncProvider);
+                  return ListTile(
+                    leading: Icon(
+                      CupertinoIcons.cloud_upload_fill,
+                      color: vpsState.isConnected
+                          ? ThingsColors.logbookGreen
+                          : ThingsColors.primaryBlue,
+                      size: 24,
+                    ),
+                    title: const Text('自建 VPS 私有同步（推荐）'),
+                    subtitle: Text(
+                      vpsState.isConnected
+                          ? (vpsState.isSyncing
+                              ? '正在同步...'
+                              : (vpsState.lastSummary ??
+                                  '已连接 ${vpsState.config.normalizedBaseUrl}'))
+                          : '100% 无损同步，支持 Android 与 Omarchy 互通',
+                    ),
+                    trailing: const Icon(CupertinoIcons.chevron_right, size: 17),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        CupertinoPageRoute(
+                          builder: (_) => const VpsSyncScreen(),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+              Divider(height: 0.7, color: palette.divider),
               Consumer(
                 builder: (context, ref, _) {
                   final syncState = ref.watch(tickTickSyncProvider);
@@ -419,7 +453,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                       CupertinoIcons.arrow_2_circlepath_circle_fill,
                       color: syncState.isConnected
                           ? ThingsColors.logbookGreen
-                          : ThingsColors.primaryBlue,
+                          : palette.textSecondary,
                       size: 24,
                     ),
                     title: const Text('TickTick 国际版双向同步'),

@@ -1,0 +1,10 @@
+FROM alpine:3.21
+RUN apk add --no-cache ca-certificates tzdata
+WORKDIR /app
+COPY things-sync-server /app/things-sync-server
+RUN chmod +x /app/things-sync-server
+VOLUME ["/data"]
+EXPOSE 8787
+ENV PORT=8787
+ENV DB_PATH=/data/things_sync.db
+ENTRYPOINT ["/app/things-sync-server"]

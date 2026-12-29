@@ -1,0 +1,19 @@
+services:
+  things-sync:
+    build: .
+    container_name: things-sync-server
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8787}:8787"
+    environment:
+      - PORT=8787
+      - DB_PATH=/data/things_sync.db
+      - THINGS_SYNC_TOKEN=${THINGS_SYNC_TOKEN:?THINGS_SYNC_TOKEN is required in .env}
+      - TZ=Asia/Shanghai
+    volumes:
+      - ./data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8787/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

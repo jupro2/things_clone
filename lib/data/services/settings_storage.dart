@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:things_clone/data/models/ticktick_models.dart';
+import 'package:things_clone/data/models/vps_sync_models.dart';
 
 class ReminderSettings {
   final bool strongAlarmMode;
@@ -158,4 +159,12 @@ class SettingsStorage {
 
   static Future<void> saveReminderSettings(ReminderSettings settings) =>
       _writeKey('reminders', settings.toJson());
+
+  static Future<VpsSyncConfig> loadVpsSyncConfig() async {
+    final map = await _readMap();
+    return VpsSyncConfig.fromJson(map['vpsSync'] as Map<String, dynamic>?);
+  }
+
+  static Future<void> saveVpsSyncConfig(VpsSyncConfig config) =>
+      _writeKey('vpsSync', config.toJson());
 }

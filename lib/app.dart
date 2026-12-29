@@ -18,6 +18,7 @@ import 'package:things_clone/providers/database_provider.dart';
 import 'package:things_clone/providers/ticktick_providers.dart';
 import 'package:things_clone/providers/todo_providers.dart';
 import 'package:things_clone/providers/ui_state_providers.dart';
+import 'package:things_clone/providers/vps_sync_providers.dart';
 import 'package:things_clone/ui/screens/area_screen.dart';
 import 'package:things_clone/ui/screens/home_screen.dart';
 import 'package:things_clone/ui/screens/project_screen.dart';
@@ -57,6 +58,7 @@ class _ThingsAppState extends ConsumerState<ThingsApp>
       ref.read(themeModeProvider.notifier).loadSaved();
       ref.read(showCalendarEventsProvider.notifier).loadSaved();
       ref.read(reminderSettingsProvider.notifier).loadSaved();
+      ref.read(vpsSyncProvider.notifier).loadSaved();
       ref.read(tickTickSyncProvider.notifier).loadSaved();
 
       final notif = ref.read(notificationServiceProvider);
@@ -282,6 +284,10 @@ class _ThingsAppState extends ConsumerState<ThingsApp>
     if (state == AppLifecycleState.resumed) {
       ref.read(currentDayProvider.notifier).refreshIfChanged();
       ref.read(calendarRefreshTickProvider.notifier).bump();
+      final vps = ref.read(vpsSyncProvider);
+      if (vps.isConnected && vps.config.autoSync) {
+        ref.read(vpsSyncProvider.notifier).syncNow(silent: true);
+      }
       final tt = ref.read(tickTickSyncProvider);
       if (tt.isConnected && tt.config.autoSync) {
         ref.read(tickTickSyncProvider.notifier).syncNow(silent: true);

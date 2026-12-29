@@ -12,6 +12,7 @@ import 'package:things_clone/data/services/notification_service.dart';
 import 'package:things_clone/data/services/ticktick_sync_service.dart';
 import 'package:things_clone/providers/database_provider.dart';
 import 'package:things_clone/providers/ticktick_providers.dart';
+import 'package:things_clone/providers/vps_sync_providers.dart';
 import 'package:uuid/uuid.dart';
 
 final todoActionsProvider = Provider<TodoActionsController>((ref) {
@@ -20,6 +21,7 @@ final todoActionsProvider = Provider<TodoActionsController>((ref) {
     notifications: ref.watch(notificationServiceProvider),
     tickTickSync: ref.watch(tickTickSyncServiceProvider),
     readTickTickConfig: () => ref.read(tickTickSyncProvider).config,
+    onLocalMutation: () => ref.read(vpsSyncProvider.notifier).scheduleAutoSync(),
   );
 });
 
@@ -28,6 +30,7 @@ class TodoActionsController {
   final NotificationService notifications;
   final TickTickSyncService? tickTickSync;
   final TickTickConfig Function()? readTickTickConfig;
+  final void Function()? onLocalMutation;
   static const _uuid = Uuid();
 
   TodoActionsController({
@@ -35,9 +38,13 @@ class TodoActionsController {
     required this.notifications,
     this.tickTickSync,
     this.readTickTickConfig,
+    this.onLocalMutation,
   });
 
+  void _notifyLocalMutation() => onLocalMutation?.call();
+
   void _syncTodoBackground(String todoId) {
+    _notifyLocalMutation();
     final sync = tickTickSync;
     final cfg = readTickTickConfig?.call();
     if (sync != null && cfg != null && cfg.isConnected) {
@@ -46,6 +53,7 @@ class TodoActionsController {
   }
 
   void _syncProjectBackground(String projectId) {
+    _notifyLocalMutation();
     final sync = tickTickSync;
     final cfg = readTickTickConfig?.call();
     if (sync != null && cfg != null && cfg.isConnected) {
@@ -363,6 +371,7 @@ class TodoActionsController {
         ),
       );
       await notifications.cancelTodoReminder(todo.id);
+      _notifyLocalMutation();
       final sync = tickTickSync;
       final cfg = readTickTickConfig?.call();
       if (sync != null && cfg != null && cfg.isConnected) {
@@ -390,6 +399,7 @@ class TodoActionsController {
           updatedAt: Value(now),
         ),
       );
+      _notifyLocalMutation();
     }
   }
 
@@ -404,6 +414,7 @@ class TodoActionsController {
       ),
     );
     await notifications.cancelTodoReminder(todoId);
+    _notifyLocalMutation();
   }
 
   Future<void> _spawnNextRecurrence(
@@ -491,6 +502,7 @@ class TodoActionsController {
       ),
     );
     await notifications.cancelTodoReminder(todoId);
+    _notifyLocalMutation();
     final sync = tickTickSync;
     final cfg = readTickTickConfig?.call();
     if (existing != null && sync != null && cfg != null && cfg.isConnected) {
@@ -507,6 +519,7 @@ class TodoActionsController {
       ),
     );
     await _refreshScheduledReminderIfAny(todoId);
+    _notifyLocalMutation();
   }
 
   Future<void> permanentlyDeleteTodo(String todoId) =>
@@ -539,6 +552,7 @@ class TodoActionsController {
         updatedAt: Value(DateTime.now()),
       ),
     );
+    _notifyLocalMutation();
   }
 
   Future<void> moveTodoWithinToday(
@@ -575,6 +589,13 @@ class TodoActionsController {
 
   // ==================== Checklist Actions ====================
 
+  Future<void> _touchTodoUpdatedAt(String todoId) async {
+    await db.updateTodoFields(
+      todoId,
+      TodosCompanion(updatedAt: Value(DateTime.now())),
+    );
+  }
+
   Future<String> addChecklistItem(String todoId, String title) async {
     final now = DateTime.now();
     final id = _uuid.v4();
@@ -588,6 +609,7 @@ class TodoActionsController {
       createdAt: now,
       updatedAt: now,
     ));
+    await _touchTodoUpdatedAt(todoId);
     await _refreshScheduledReminderIfAny(todoId);
     _syncTodoBackground(todoId);
     return id;
@@ -601,6 +623,7 @@ class TodoActionsController {
         updatedAt: Value(DateTime.now()),
       ),
     );
+    await _touchTodoUpdatedAt(item.todoId);
     await _refreshScheduledReminderIfAny(item.todoId);
     _syncTodoBackground(item.todoId);
   }
@@ -618,6 +641,7 @@ class TodoActionsController {
       ),
     );
     if (todoId != null) {
+      await _touchTodoUpdatedAt(todoId);
       await _refreshScheduledReminderIfAny(todoId);
       _syncTodoBackground(todoId);
     }
@@ -626,6 +650,7 @@ class TodoActionsController {
   Future<void> deleteChecklistItem(String id, {String? todoId}) async {
     await db.deleteChecklistItem(id);
     if (todoId != null) {
+      await _touchTodoUpdatedAt(todoId);
       await _refreshScheduledReminderIfAny(todoId);
       _syncTodoBackground(todoId);
     }
@@ -646,6 +671,7 @@ class TodoActionsController {
       createdAt: now,
       updatedAt: now,
     ));
+    _notifyLocalMutation();
     return id;
   }
 
@@ -658,10 +684,12 @@ class TodoActionsController {
         updatedAt: Value(now),
       ),
     );
+    _notifyLocalMutation();
   }
 
   Future<void> setTodoTags(String todoId, List<String> tagIds) async {
     await db.setTodoTags(todoId, tagIds);
+    await _touchTodoUpdatedAt(todoId);
     _syncTodoBackground(todoId);
   }
 
@@ -679,6 +707,7 @@ class TodoActionsController {
       createdAt: now,
       updatedAt: now,
     ));
+    _notifyLocalMutation();
     return id;
   }
 
@@ -690,6 +719,7 @@ class TodoActionsController {
         updatedAt: Value(DateTime.now()),
       ),
     );
+    _notifyLocalMutation();
   }
 
   Future<void> toggleAreaCollapsed(Area area) async {
@@ -700,6 +730,7 @@ class TodoActionsController {
         updatedAt: Value(DateTime.now()),
       ),
     );
+    _notifyLocalMutation();
   }
 
   Future<void> deleteArea(String areaId) async {
@@ -708,6 +739,7 @@ class TodoActionsController {
       areaId,
       AreasCompanion(deletedAt: Value(now), updatedAt: Value(now)),
     );
+    _notifyLocalMutation();
   }
 
   Future<String> createProject({
@@ -769,6 +801,7 @@ class TodoActionsController {
         updatedAt: Value(DateTime.now()),
       ),
     );
+    _notifyLocalMutation();
   }
 
   Future<void> completeProject(String projectId) async {
@@ -781,6 +814,7 @@ class TodoActionsController {
         updatedAt: Value(now),
       ),
     );
+    _notifyLocalMutation();
   }
 
   Future<void> softDeleteProject(String projectId) async {
@@ -793,6 +827,7 @@ class TodoActionsController {
         updatedAt: Value(now),
       ),
     );
+    _notifyLocalMutation();
     final sync = tickTickSync;
     final cfg = readTickTickConfig?.call();
     if (existing != null && sync != null && cfg != null && cfg.isConnected) {
@@ -809,6 +844,7 @@ class TodoActionsController {
         updatedAt: Value(DateTime.now()),
       ),
     );
+    _notifyLocalMutation();
   }
 
   Future<String> createHeading(String projectId, String title) async {
@@ -826,6 +862,7 @@ class TodoActionsController {
       createdAt: now,
       updatedAt: now,
     ));
+    _notifyLocalMutation();
     return id;
   }
 
@@ -837,6 +874,7 @@ class TodoActionsController {
         updatedAt: Value(DateTime.now()),
       ),
     );
+    _notifyLocalMutation();
   }
 
   Future<void> deleteHeading(String headingId) async {
@@ -853,5 +891,6 @@ class TodoActionsController {
         HeadingsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
       );
     });
+    _notifyLocalMutation();
   }
 }
